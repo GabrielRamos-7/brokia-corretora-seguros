@@ -1,0 +1,18 @@
+packages:
+  - api
+  - web
+  - packages/*
+  - docs
+
+# Exigido pelo `pnpm deploy` usado na imagem da api (seção 15.2 do PRD).
+injectWorkspacePackages: true
+engineStrict: true
+allowBuilds:
+  '@prisma/engines': true
+  esbuild: true
+  msgpackr-extract: false
+  prisma: true
+minimumReleaseAgeExclude:
+  - '@bull-board/api@9.15.0'
+  - '@bull-board/fastify@9.15.0'
+  - '@bull-board/ui@9.15.0'

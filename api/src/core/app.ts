@@ -1,0 +1,64 @@
+// buildApp(): cria o Fastify e registra hooks, plugins e rotas, nesta ordem.
+import Fastify, { type FastifyInstance } from 'fastify';
+import {
+  serializerCompiler,
+  validatorCompiler,
+  type ZodTypeProvider,
+} from 'fastify-type-provider-zod';
+import { z } from 'zod';
+import './request-augmentation.js';
+import { env } from './config/env.js';
+import { loggerOptions } from './logger.js';
+import { registerErrorHandler } from './error-handler.js';
+import { registerLogContext } from './hooks/log-context.js';
+import { genReqId, registerRequestId } from './hooks/request-id.js';
+import { registerAllowedHosts } from './hooks/allowed-hosts.js';
+import { registerSecurity } from './plugins/security.js';
+import { registerSwagger } from './plugins/swagger.js';
+import { registerBullBoard } from './plugins/bull-board.js';
+import { healthRoutes } from '../modules/health/health.routes.js';
+import { basePrisma } from '../shared/db/base-prisma.js';
+import { closeQueues } from '../shared/queues/queues.js';
+import { closeRedisConnections } from '../shared/redis/redis.js';
+
+// Mensagens de validação do Zod em português (API e web).
+z.config(z.locales.ptBR());
+
+export const BODY_LIMIT_BYTES = 1024 * 1024; // 1 MB
+
+export async function buildApp(): Promise<FastifyInstance> {
+  const app = Fastify({
+    logger: loggerOptions,
+    genReqId,
+    requestIdLogLabel: 'requestId',
+    routerOptions: { ignoreTrailingSlash: true },
+    trustProxy: env.TRUST_PROXY,
+    bodyLimit: BODY_LIMIT_BYTES,
+    return503OnClosing: true,
+  }).withTypeProvider<ZodTypeProvider>();
+
+  app.setValidatorCompiler(validatorCompiler);
+  app.setSerializerCompiler(serializerCompiler);
+
+  // Erros primeiro: plugins encapsulados herdam o handler.
+  registerErrorHandler(app);
+
+  // Hooks globais de requisição (ordem: contexto de log → requestId → Host).
+  registerLogContext(app);
+  registerRequestId(app);
+  registerAllowedHosts(app);
+
+  await registerSecurity(app);
+  await registerSwagger(app);
+  await registerBullBoard(app);
+
+  // Rotas fora do prefixo /api/v1.
+  await app.register(healthRoutes);
+
+  app.addHook('onClose', async () => {
+    await closeQueues();
+    await Promise.allSettled([basePrisma.$disconnect(), closeRedisConnections()]);
+  });
+
+  return app;
+}

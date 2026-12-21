@@ -1,0 +1,35 @@
+{
+  "name": "brokia",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.30.1",
+  "engines": {
+    "node": ">=24",
+    "pnpm": ">=10"
+  },
+  "scripts": {
+    "dev": "docker compose up -d && pnpm -r --parallel --filter @brokia/api --filter @brokia/web dev",
+    "dev:api": "pnpm --filter @brokia/api dev",
+    "dev:worker": "pnpm --filter @brokia/api dev:worker",
+    "dev:scheduler": "pnpm --filter @brokia/api dev:scheduler",
+    "build": "pnpm -r build",
+    "lint": "eslint . && prettier --check .",
+    "format": "prettier --write .",
+    "typecheck": "pnpm -r typecheck",
+    "db:migrate": "pnpm --filter @brokia/api exec prisma migrate dev",
+    "db:deploy": "pnpm --filter @brokia/api exec prisma migrate deploy",
+    "db:seed": "pnpm --filter @brokia/api exec prisma db seed",
+    "db:studio": "pnpm --filter @brokia/api exec prisma studio",
+    "docs:dev": "pnpm --filter docs dev",
+    "docs:build": "pnpm --filter docs build"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "eslint-config-prettier": "^10.2.0",
+    "globals": "^16.4.0",
+    "prettier": "^3.10.3",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.76.0"
+  }
+}

@@ -1,0 +1,99 @@
+// Formato único de erro: { error: { code, message, details } }, mensagens em pt-BR (PRD, seção 5.5).
+import type { FastifyError, FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import {
+  hasZodFastifySchemaValidationErrors,
+  isResponseSerializationError,
+} from 'fastify-type-provider-zod';
+import { Prisma } from '../generated/prisma/client.js';
+import {
+  AppError,
+  NotFoundError,
+  PayloadTooLargeError,
+  RateLimitedError,
+  RequestValidationError,
+  UnsupportedMediaTypeError,
+  type ErrorCode,
+} from '../shared/errors/domain-errors.js';
+
+export interface ErrorBody {
+  error: { code: ErrorCode; message: string; details: unknown };
+}
+
+const INTERNAL_MESSAGE = 'Erro interno. Tente novamente; se persistir, contate o suporte.';
+
+function send(
+  reply: FastifyReply,
+  statusCode: number,
+  code: ErrorCode,
+  message: string,
+  details: unknown = null,
+) {
+  const body: ErrorBody = { error: { code, message, details } };
+  return reply.status(statusCode).type('application/json; charset=utf-8').send(body);
+}
+
+/** Converte erros conhecidos em AppError; devolve null para erros inesperados (500). */
+export function toAppError(error: unknown): AppError | null {
+  if (error instanceof AppError) return error;
+
+  if (hasZodFastifySchemaValidationErrors(error)) {
+    const context = (error as { validationContext?: string }).validationContext;
+    const details = error.validation.map((issue) => {
+      const path = issue.instancePath.replace(/^\//, '').replace(/\//g, '.');
+      return {
+        path: [context, path].filter(Boolean).join('.'),
+        message: issue.message ?? 'Valor inválido.',
+      };
+    });
+    return new RequestValidationError(details);
+  }
+
+  if (error instanceof Prisma.PrismaClientKnownRequestError) {
+    if (error.code === 'P2002') {
+      return new AppError(409, 'CONFLICT', 'Já existe um registro com estes dados.');
+    }
+    if (error.code === 'P2025') return new NotFoundError();
+    return null;
+  }
+
+  const fastifyError = error as Partial<FastifyError>;
+  const status = fastifyError.statusCode;
+  if (typeof status === 'number' && status >= 400 && status < 500) {
+    const code = fastifyError.code ?? '';
+    if (status === 404) return new NotFoundError();
+    if (status === 413) {
+      return code.startsWith('FST_REQ_FILE') || code.startsWith('FST_FILES')
+        ? new PayloadTooLargeError()
+        : new PayloadTooLargeError('Os dados enviados excedem o limite permitido.');
+    }
+    if (status === 415) {
+      return code === 'FST_ERR_CTP_INVALID_MEDIA_TYPE'
+        ? new UnsupportedMediaTypeError('Tipo de conteúdo não suportado.')
+        : new UnsupportedMediaTypeError();
+    }
+    if (status === 429) return new RateLimitedError();
+    // Demais 4xx do Fastify (JSON malformado, corpo vazio, etc.).
+    return new RequestValidationError(null);
+  }
+  return null;
+}
+
+export function registerErrorHandler(app: FastifyInstance): void {
+  app.setErrorHandler((error: unknown, request: FastifyRequest, reply: FastifyReply) => {
+    if (isResponseSerializationError(error)) {
+      request.log.error({ err: error }, 'resposta fora do schema de saída');
+      return send(reply, 500, 'INTERNAL_ERROR', INTERNAL_MESSAGE);
+    }
+    const appError = toAppError(error);
+    if (appError) {
+      if (appError.statusCode >= 500) request.log.error({ err: error }, appError.message);
+      return send(reply, appError.statusCode, appError.code, appError.message, appError.details);
+    }
+    request.log.error({ err: error }, 'erro inesperado');
+    return send(reply, 500, 'INTERNAL_ERROR', INTERNAL_MESSAGE);
+  });
+
+  app.setNotFoundHandler((_request, reply) =>
+    send(reply, 404, 'NOT_FOUND', 'Rota não encontrada.'),
+  );
+}

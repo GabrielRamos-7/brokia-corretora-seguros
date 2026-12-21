@@ -1,0 +1,52 @@
+import { defineConfig } from 'vitepress';
+import { withMermaid } from 'vitepress-plugin-mermaid';
+
+const config = withMermaid(
+  defineConfig({
+    lang: 'pt-BR',
+    title: 'Brokia',
+    description: 'Documentação técnica do Brokia',
+    cleanUrls: true,
+    themeConfig: {
+      nav: [
+        { text: 'Arquitetura', link: '/architecture/overview' },
+        { text: 'Sprints', link: '/sprints/01' },
+      ],
+      sidebar: [
+        {
+          text: 'Arquitetura',
+          items: [
+            { text: 'Visão de serviços', link: '/architecture/overview' },
+            { text: 'Camadas da API', link: '/architecture/layers' },
+            { text: 'Multi-tenant', link: '/architecture/multi-tenant' },
+            { text: 'Filas e jobs', link: '/architecture/queues' },
+          ],
+        },
+        {
+          text: 'Sprints',
+          items: [
+            { text: 'Sprint 1 — Fundação do monorepo', link: '/sprints/01' },
+            { text: 'Sprint 2 — Núcleo da API e modelagem', link: '/sprints/02' },
+            { text: 'Sprint 3 — Filas, worker, scheduler e e-mail', link: '/sprints/03' },
+          ],
+        },
+      ],
+      outline: { label: 'Nesta página' },
+      docFooter: { prev: 'Anterior', next: 'Próxima' },
+      darkModeSwitchLabel: 'Aparência',
+      returnToTopLabel: 'Voltar ao topo',
+      sidebarMenuLabel: 'Menu',
+    },
+  }),
+);
+
+// O plugin pede ao Vite para pré-empacotar dependências internas do mermaid (dayjs, cytoscape...).
+// Com o pnpm elas não ficam visíveis a partir de docs/, então são apontadas através do mermaid.
+const include = config.vite?.optimizeDeps?.include;
+if (include) {
+  config.vite!.optimizeDeps!.include = include.map((dep) =>
+    dep === 'mermaid' || dep.includes('>') ? dep : `mermaid > ${dep}`,
+  );
+}
+
+export default config;

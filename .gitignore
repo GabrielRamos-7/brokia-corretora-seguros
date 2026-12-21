@@ -1,1 +1,10 @@
 .env
+design-system
+PRD.md
+!.env.example
+node_modules
+dist
+.next
+api/src/generated
+.storage
+docs/.vitepress/cache

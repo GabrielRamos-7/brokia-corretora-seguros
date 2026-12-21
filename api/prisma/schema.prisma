@@ -1,0 +1,1365 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "esm"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ============================================================
+// ENUMS
+// ============================================================
+
+enum BrokerageStatus {
+  ACTIVE
+  SUSPENDED
+}
+
+enum PlanCode {
+  FREE
+  PRO
+  ENTERPRISE
+}
+
+enum PersonType {
+  INDIVIDUAL
+  COMPANY
+}
+
+enum RecordStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum CoveredItemType {
+  VEHICLE
+  PROPERTY
+  TRAVEL
+  LIFE
+  EQUIPMENT
+  CARGO
+  LIABILITY
+  OTHER
+}
+
+enum ProposalStatus {
+  DRAFT
+  SENT
+  UNDER_ANALYSIS
+  APPROVED
+  REJECTED
+  CANCELLED
+  EXPIRED
+  CONVERTED
+}
+
+enum PolicyStatus {
+  ACTIVE
+  EXPIRED
+  CANCELLED
+  RENEWED
+}
+
+enum PolicyItemStatus {
+  ACTIVE
+  EXCLUDED
+}
+
+enum PaymentMethod {
+  BANK_SLIP
+  CREDIT_CARD
+  DEBIT_ACCOUNT
+  PIX
+}
+
+enum InstallmentStatus {
+  PENDING
+  PAID
+  OVERDUE
+  CANCELLED
+}
+
+enum EndorsementType {
+  CADASTRAL
+  ITEM_INCLUSION
+  ITEM_EXCLUSION
+  COVERAGE_CHANGE
+  PREMIUM_ADJUSTMENT
+}
+
+enum EndorsementStatus {
+  DRAFT
+  REQUESTED
+  ISSUED
+  REJECTED
+  CANCELLED
+}
+
+enum ClaimStatus {
+  REPORTED
+  UNDER_ANALYSIS
+  PENDING_DOCUMENTS
+  APPROVED
+  DENIED
+  PAID
+  CLOSED
+  WITHDRAWN
+}
+
+enum RenewalStatus {
+  PENDING
+  IN_PROGRESS
+  RENEWED
+  LOST
+  CANCELLED
+}
+
+enum CommissionKind {
+  REGULAR
+  REVERSAL
+}
+
+enum CommissionStatus {
+  PENDING
+  SETTLED
+  CANCELLED
+}
+
+enum SplitBeneficiaryType {
+  AGENT
+  PRODUCER
+}
+
+enum SplitStatus {
+  PENDING
+  PAID
+  REVERSED
+}
+
+enum StageKind {
+  OPEN
+  WON
+  LOST
+}
+
+enum DealStatus {
+  OPEN
+  WON
+  LOST
+}
+
+enum DealActivityType {
+  NOTE
+  CALL
+  EMAIL
+  MEETING
+  TASK
+}
+
+enum AttachmentOwnerType {
+  CLIENT
+  PROPOSAL
+  POLICY
+  CLAIM
+}
+
+enum AiSummaryStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+}
+
+enum ReportType {
+  PORTFOLIO
+  PRODUCTION
+  RENEWALS
+  CLAIMS
+  COMMISSIONS
+  SPLITS
+}
+
+enum ReportFormat {
+  PDF
+  CSV
+}
+
+enum ExportStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+  EXPIRED
+}
+
+enum NotificationType {
+  AI_SUMMARY_COMPLETED
+  AI_SUMMARY_FAILED
+  REPORT_READY
+  REPORT_FAILED
+  RENEWAL_DUE
+  INSTALLMENT_OVERDUE
+  COMMISSION_BATCH_DONE
+  INVITATION_ACCEPTED
+  SYSTEM
+}
+
+enum ChatRole {
+  USER
+  ASSISTANT
+}
+
+enum ChatMessageStatus {
+  COMPLETE
+  INTERRUPTED
+  FAILED
+}
+
+// ============================================================
+// BETTER AUTH (sem tenant) — gerenciados pelo Better Auth
+// ============================================================
+
+model User {
+  id            String    @id
+  name          String
+  email         String    @unique
+  emailVerified Boolean   @default(false) @map("email_verified")
+  image         String?
+  role          String?   @default("user") // plugin admin: 'user' | 'admin' (superadmin)
+  banned        Boolean?  @default(false)
+  banReason     String?   @map("ban_reason")
+  banExpires    DateTime? @map("ban_expires")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+
+  sessions    Session[]
+  accounts    Account[]
+  members     Member[]
+  invitations Invitation[] @relation("InvitationInviter")
+
+  @@index([role])
+  @@map("users")
+}
+
+model Session {
+  id                String   @id
+  expiresAt         DateTime @map("expires_at")
+  token             String   @unique
+  ipAddress         String?  @map("ip_address")
+  userAgent         String?  @map("user_agent")
+  userId            String   @map("user_id")
+  activeBrokerageId String?  @map("active_brokerage_id") // Better Auth: activeOrganizationId
+  impersonatedBy    String?  @map("impersonated_by")
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("sessions")
+}
+
+model Account {
+  id                    String    @id
+  accountId             String    @map("account_id")
+  providerId            String    @map("provider_id")
+  userId                String    @map("user_id")
+  accessToken           String?   @map("access_token")
+  refreshToken          String?   @map("refresh_token")
+  idToken               String?   @map("id_token")
+  accessTokenExpiresAt  DateTime? @map("access_token_expires_at")
+  refreshTokenExpiresAt DateTime? @map("refresh_token_expires_at")
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now()) @map("created_at")
+  updatedAt             DateTime  @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("accounts")
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime @map("expires_at")
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  @@index([identifier])
+  @@index([expiresAt])
+  @@map("verifications")
+}
+
+// Corretora = organization do Better Auth (modelName: 'brokerage')
+model Brokerage {
+  id        String          @id
+  name      String // nome fantasia (campo "name" do Better Auth)
+  slug      String          @unique
+  logo      String?
+  metadata  String?
+  legalName String          @map("legal_name")
+  cnpj      String          @unique @db.VarChar(14)
+  susepCode String?         @map("susep_code")
+  email     String?
+  phone     String?
+  zipCode   String?         @map("zip_code") @db.VarChar(8)
+  street    String?
+  number    String?
+  complement String?
+  district  String?
+  city      String?
+  state     String?         @db.VarChar(2)
+  plan      PlanCode        @default(FREE)
+  status    BrokerageStatus @default(ACTIVE)
+  createdAt DateTime        @default(now()) @map("created_at")
+  updatedAt DateTime        @updatedAt @map("updated_at")
+
+  members               Member[]
+  invitations           Invitation[]
+  sequences             BrokerageSequence[]
+  clients               Client[]
+  insurers              Insurer[]
+  lines                 InsuranceLine[]
+  coverages             Coverage[]
+  agents                Agent[]
+  producers             Producer[]
+  coveredItems          CoveredItem[]
+  proposals             Proposal[]
+  proposalItems         ProposalItem[]
+  proposalItemCoverages ProposalItemCoverage[]
+  policies              Policy[]
+  policyItems           PolicyItem[]
+  policyItemCoverages   PolicyItemCoverage[]
+  installments          PolicyInstallment[]
+  endorsements          Endorsement[]
+  claims                Claim[]
+  claimHistory          ClaimHistory[]
+  renewals              Renewal[]
+  commissions           Commission[]
+  commissionSplits      CommissionSplit[]
+  pipelines             Pipeline[]
+  pipelineStages        PipelineStage[]
+  deals                 Deal[]
+  dealActivities        DealActivity[]
+  attachments           Attachment[]
+  reportExports         ReportExport[]
+  notifications         Notification[]
+  chatSessions          ChatSession[]
+  chatMessages          ChatMessage[]
+  auditLogs             AuditLog[]
+
+  @@index([status])
+  @@index([plan])
+  @@index([createdAt])
+  @@map("brokerages")
+}
+
+model Member {
+  id          String   @id
+  brokerageId String   @map("brokerage_id") // Better Auth: organizationId
+  userId      String   @map("user_id")
+  role        String // owner | admin | manager | staff | agent | producer
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  brokerage Brokerage @relation(fields: [brokerageId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([brokerageId, userId])
+  @@index([brokerageId])
+  @@index([userId])
+  @@map("members")
+}
+
+model Invitation {
+  id          String   @id
+  brokerageId String   @map("brokerage_id") // Better Auth: organizationId
+  email       String
+  role        String
+  status      String // pending | accepted | rejected | canceled
+  expiresAt   DateTime @map("expires_at")
+  inviterId   String   @map("inviter_id")
+  agentId     String?  @map("agent_id") // additionalField: vínculo ao aceitar
+  producerId  String?  @map("producer_id") // additionalField: vínculo ao aceitar
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  brokerage Brokerage @relation(fields: [brokerageId], references: [id], onDelete: Cascade)
+  inviter   User      @relation("InvitationInviter", fields: [inviterId], references: [id], onDelete: Cascade)
+
+  @@index([brokerageId])
+  @@index([email])
+  @@index([status])
+  @@map("invitations")
+}
+
+// ============================================================
+// NEGÓCIO (todos com brokerageId)
+// ============================================================
+
+model BrokerageSequence {
+  id          String   @id @default(uuid(7))
+  brokerageId String   @map("brokerage_id")
+  key         String // ex.: 'proposal:2026', 'claim:2026'
+  value       Int      @default(0)
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  brokerage Brokerage @relation(fields: [brokerageId], references: [id], onDelete: Cascade)
+
+  @@unique([brokerageId, key])
+  @@index([brokerageId])
+  @@map("brokerage_sequences")
+}
+
+model Client {
+  id                     String           @id @default(uuid(7))
+  brokerageId            String           @map("brokerage_id")
+  type                   PersonType
+  name                   String // nome completo ou razão social
+  tradeName              String?          @map("trade_name")
+  document               String           @db.VarChar(14) // CPF (11) ou CNPJ (14), sem máscara
+  email                  String?
+  phone                  String?
+  mobile                 String?
+  birthDate              DateTime?        @map("birth_date") @db.Date
+  occupation             String?
+  stateRegistration      String?          @map("state_registration")
+  zipCode                String?          @map("zip_code") @db.VarChar(8)
+  street                 String?
+  number                 String?
+  complement             String?
+  district               String?
+  city                   String?
+  state                  String?          @db.VarChar(2)
+  producerId             String?          @map("producer_id")
+  status                 RecordStatus     @default(ACTIVE)
+  notes                  String?          @db.Text
+  aiSummary              String?          @map("ai_summary") @db.Text
+  aiSummaryStatus        AiSummaryStatus? @map("ai_summary_status")
+  aiSummaryError         String?          @map("ai_summary_error")
+  aiSummaryRequestedAt   DateTime?        @map("ai_summary_requested_at")
+  aiSummaryRequestedById String?          @map("ai_summary_requested_by_id")
+  aiSummaryGeneratedAt   DateTime?        @map("ai_summary_generated_at")
+  createdById            String?          @map("created_by_id")
+  createdAt              DateTime         @default(now()) @map("created_at")
+  updatedAt              DateTime         @updatedAt @map("updated_at")
+
+  brokerage    Brokerage     @relation(fields: [brokerageId], references: [id], onDelete: Restrict)
+  producer     Producer?     @relation(fields: [producerId], references: [id], onDelete: SetNull)
+  coveredItems CoveredItem[]
+  proposals    Proposal[]
+  policies     Policy[]
+  claims       Claim[]
+  deals        Deal[]
+  attachments  Attachment[]
+
+  @@unique([brokerageId, document])
+  @@index([brokerageId])
+  @@index([brokerageId, name])
+  @@index([brokerageId, type])
+  @@index([brokerageId, status])
+  @@index([brokerageId, producerId])
+  @@index([brokerageId, createdAt])
+  @@map("clients")
+}
+
+model Insurer {
+  id                           String       @id @default(uuid(7))
+  brokerageId                  String       @map("brokerage_id")
+  name                         String
+  legalName                    String?      @map("legal_name")
+  cnpj                         String?      @db.VarChar(14)
+  susepCode                    String?      @map("susep_code")
+  email                        String?
+  phone                        String?
+  website                      String?
+  defaultCommissionRatePercent Decimal?     @map("default_commission_rate_percent") @db.Decimal(5, 2)
+  status                       RecordStatus @default(ACTIVE)
+  notes                        String?      @db.Text
+  createdAt                    DateTime     @default(now()) @map("created_at")
+  updatedAt                    DateTime     @updatedAt @map("updated_at")
+
+  brokerage   Brokerage    @relation(fields: [brokerageId], references: [id], onDelete: Restrict)
+  proposals   Proposal[]
+  policies    Policy[]
+  deals       Deal[]
+  commissions Commission[]
+
+  @@unique([brokerageId, name])
+  @@unique([brokerageId, cnpj])
+  @@index([brokerageId])
+  @@index([brokerageId, status])
+  @@map("insurers")
+}
+
+model InsuranceLine {
+  id             String       @id @default(uuid(7))
+  brokerageId    String       @map("brokerage_id")
+  code           String // ex.: AUTO, RESID, VIDA
+  name           String
+  description    String?
+  iofRatePercent Decimal      @map("iof_rate_percent") @db.Decimal(5, 2)
+  status         RecordStatus @default(ACTIVE)
+  createdAt      DateTime     @default(now()) @map("created_at")
+  updatedAt      DateTime     @updatedAt @map("updated_at")
+
+  brokerage Brokerage  @relation(fields: [brokerageId], references: [id], onDelete: Restrict)
+  coverages Coverage[]
+  proposals Proposal[]
+  policies  Policy[]
+  deals     Deal[]
+
+  @@unique([brokerageId, code])
+  @@unique([brokerageId, name])
+  @@index([brokerageId])
+  @@index([brokerageId, status])
+  @@map("insurance_lines")
+}
+
+model Coverage {
+  id          String       @id @default(uuid(7))
+  brokerageId String       @map("brokerage_id")
+  lineId      String       @map("line_id")
+  code        String
+  name        String
+  description String?
+  isBasic     Boolean      @default(false) @map("is_basic") // cobertura básica obrigatória do ramo
+  status      RecordStatus @default(ACTIVE)
+  createdAt   DateTime     @default(now()) @map("created_at")
+  updatedAt   DateTime     @updatedAt @map("updated_at")
+
+  brokerage             Brokerage              @relation(fields: [brokerageId], references: [id], onDelete: Restrict)
+  line                  InsuranceLine          @relation(fields: [lineId], references: [id], onDelete: Restrict)
+  proposalItemCoverages ProposalItemCoverage[]
+  policyItemCoverages   PolicyItemCoverage[]
+
+  @@unique([brokerageId, lineId, code])
+  @@index([brokerageId])
+  @@index([brokerageId, lineId])
+  @@index([brokerageId, status])
+  @@map("coverages")
+}
+
+model Agent {
+  id                     String       @id @default(uuid(7))
+  brokerageId            String       @map("brokerage_id")
+  type                   PersonType
+  name                   String
+  document               String?      @db.VarChar(14)
+  email                  String?
+  phone                  String?
+  userId                 String?      @map("user_id") // vínculo OPCIONAL a usuário
+  commissionSharePercent Decimal      @default(0) @map("commission_share_percent") @db.Decimal(5, 2)
+  pixKey                 String?      @map("pix_key")
+  status                 RecordStatus @default(ACTIVE)
+  notes                  String?      @db.Text
+  createdAt              DateTime     @default(now()) @map("created_at")
+  updatedAt              DateTime     @updatedAt @map("updated_at")
+
+  brokerage Brokerage         @relation(fields: [brokerageId], references: [id], onDelete: Restrict)
+  producers Producer[]
+  proposals Proposal[]
+  policies  Policy[]
+  deals     Deal[]
+  splits    CommissionSplit[]
+  commissions Commission[]
+
+  @@unique([brokerageId, document])
+  @@unique([brokerageId, userId])
+  @@index([brokerageId])
+  @@index([brokerageId, status])
+  @@index([brokerageId, name])
+  @@map("agents")
+}
+
+model Producer {
+  id                     String       @id @default(uuid(7))
+  brokerageId            String       @map("brokerage_id")
+  agentId                String?      @map("agent_id") // null = direto da corretora
+  name                   String
+  document               String?      @db.VarChar(14)
+  email                  String?
+  phone                  String?
+  susepCode              String?      @map("susep_code")
+  userId                 String?      @map("user_id") // vínculo OPCIONAL a usuário
+  commissionSharePercent Decimal      @default(0) @map("commission_share_percent") @db.Decimal(5, 2)
+  pixKey                 String?      @map("pix_key")
+  status                 RecordStatus @default(ACTIVE)
+  notes                  String?      @db.Text
+  createdAt              DateTime     @default(now()) @map("created_at")
+  updatedAt              DateTime     @updatedAt @map("updated_at")
+
+  brokerage   Brokerage         @relation(fields: [brokerageId], references: [id], onDelete: Restrict)
+  agent       Agent?            @relation(fields: [agentId], references: [id], onDelete: Restrict)
+  clients     Client[]
+  proposals   Proposal[]
+  policies    Policy[]
+  deals       Deal[]
+  splits      CommissionSplit[]
+  commissions Commission[]
+
+  @@unique([brokerageId, document])
+  @@unique([brokerageId, userId])
+  @@index([brokerageId])
+  @@index([brokerageId, agentId])
+  @@index([brokerageId, status])
+  @@index([brokerageId, name])
+  @@map("producers")
+}
+
+model CoveredItem {
+  id          String          @id @default(uuid(7))
+  brokerageId String          @map("brokerage_id")
+  clientId    String          @map("client_id")
+  type        CoveredItemType
+  description String // rótulo legível: "Fiat Argo 2023 — ABC1D23"
+  identifier  String? // placa, chassi, CEP+número, CPF da vida (normalizado, para busca)
+  details     Json // validado por schema Zod por tipo (packages/shared/covered-item-details.ts)
+  status      RecordStatus    @default(ACTIVE)
+  createdAt   DateTime        @default(now()) @map("created_at")
+  updatedAt   DateTime        @updatedAt @map("updated_at")
+
+  brokerage     Brokerage      @relation(fields: [brokerageId], references: [id], onDelete: Restrict)
+  client        Client         @relation(fields: [clientId], references: [id], onDelete: Restrict)
+  proposalItems ProposalItem[]
+  policyItems   PolicyItem[]
+
+  @@index([brokerageId])
+  @@index([brokerageId, clientId])
+  @@index([brokerageId, type])
+  @@index([brokerageId, identifier])
+  @@map("covered_items")
+}
+
+model Proposal {
+  id                     String           @id @default(uuid(7))
+  brokerageId            String           @map("brokerage_id")
+  number                 String // PRP-2026-000123 (sequência por corretora e ano)
+  clientId               String           @map("client_id")
+  insurerId              String           @map("insurer_id")
+  lineId                 String           @map("line_id")
+  agentId                String?          @map("agent_id")
+  producerId             String?          @map("producer_id")
+  renewalId              String?          @unique @map("renewal_id")
+  dealId                 String?          @unique @map("deal_id")
+  status                 ProposalStatus   @default(DRAFT)
+  insurerProposalNumber  String?          @map("insurer_proposal_number")
+  startDate              DateTime         @map("start_date") @db.Date
+  endDate                DateTime         @map("end_date") @db.Date
+  validUntil             DateTime?        @map("valid_until") @db.Date
+  netPremium             Decimal          @map("net_premium") @db.Decimal(14, 2)
+  policyFee              Decimal          @default(0) @map("policy_fee") @db.Decimal(14, 2)
+  iofAmount              Decimal          @map("iof_amount") @db.Decimal(14, 2)
+  totalPremium           Decimal          @map("total_premium") @db.Decimal(14, 2)
+  installmentsCount      Int              @map("installments_count")
+  paymentMethod          PaymentMethod    @map("payment_method")
+  firstDueDate           DateTime         @map("first_due_date") @db.Date
+  commissionRatePercent  Decimal          @map("commission_rate_percent") @db.Decimal(5, 2)
+  agentSharePercent      Decimal          @default(0) @map("agent_share_percent") @db.Decimal(5, 2)
+  producerSharePercent   Decimal          @default(0) @map("producer_share_percent") @db.Decimal(5, 2)
+  sentAt                 DateTime?        @map("sent_at")
+  decidedAt              DateTime?        @map("decided_at")
+  rejectionReason        String?          @map("rejection_reason")
+  cancellationReason     String?          @map("cancellation_reason")
+  notes                  String?          @db.Text
+  aiSummary              String?          @map("ai_summary") @db.Text
+  aiSummaryStatus        AiSummaryStatus? @map("ai_summary_status")
+  aiSummaryError         String?          @map("ai_summary_error")
+  aiSummaryRequestedAt   DateTime?        @map("ai_summary_requested_at")
+  aiSummaryRequestedById String?          @map("ai_summary_requested_by_id")
+  aiSummaryGeneratedAt   DateTime?        @map("ai_summary_generated_at")
+  createdById            String?          @map("created_by_id")
+  deletedAt              DateTime?        @map("deleted_at")
+  createdAt              DateTime         @default(now()) @map("created_at")
+  updatedAt              DateTime         @updatedAt @map("updated_at")
+
+  brokerage   Brokerage      @relation(fields: [brokerageId], references: [id], onDelete: Restrict)
+  client      Client         @relation(fields: [clientId], references: [id], onDelete: Restrict)
+  insurer     Insurer        @relation(fields: [insurerId], references: [id], onDelete: Restrict)
+  line        InsuranceLine  @relation(fields: [lineId], references: [id], onDelete: Restrict)
+  agent       Agent?         @relation(fields: [agentId], references: [id], onDelete: Restrict)
+  producer    Producer?      @relation(fields: [producerId], references: [id], onDelete: Restrict)
+  renewal     Renewal?       @relation(fields: [renewalId], references: [id], onDelete: Restrict)
+  deal        Deal?          @relation(fields: [dealId], references: [id], onDelete: SetNull)
+  items       ProposalItem[]
+  policy      Policy?
+  attachments Attachment[]
+
+  @@unique([brokerageId, number])
+  @@index([brokerageId])
+  @@index([brokerageId, status])
+  @@index([brokerageId, clientId])
+  @@index([brokerageId, insurerId])
+  @@index([brokerageId, lineId])
+  @@index([brokerageId, agentId])
+  @@index([brokerageId, producerId])
+  @@index([brokerageId, startDate])
+  @@index([brokerageId, validUntil])
+  @@index([brokerageId, createdAt])
+  @@index([brokerageId, deletedAt])
+  @@map("proposals")
+}
+
+model ProposalItem {
+  id            String   @id @default(uuid(7))
+  brokerageId   String   @map("brokerage_id")
+  proposalId    String   @map("proposal_id")
+  coveredItemId String   @map("covered_item_id")
+  notes         String?
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  brokerage   Brokerage              @relation(fields: [brokerageId], references: [id], onDelete: Restrict)
+  proposal    Proposal               @relation(fields: [proposalId], references: [id], onDelete: Cascade)
+  coveredItem CoveredItem            @relation(fields: [coveredItemId], references: [id], onDelete: Restrict)
+  coverages   ProposalItemCoverage[]
+
+  @@unique([proposalId, coveredItemId])
+  @@index([brokerageId])
+  @@index([brokerageId, coveredItemId])
+  @@map("proposal_items")
+}
+
+model ProposalItemCoverage {
+  id               String   @id @default(uuid(7))
+  brokerageId      String   @map("brokerage_id")
+  proposalItemId   String   @map("proposal_item_id")
+  coverageId       String   @map("coverage_id")
+  insuredAmount    Decimal  @map("insured_amount") @db.Decimal(14, 2)
+  deductibleAmount Decimal? @map("deductible_amount") @db.Decimal(14, 2)
+  premiumAmount    Decimal? @map("premium_amount") @db.Decimal(14, 2)
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  brokerage    Brokerage    @relation(fields: [brokerageId], references: [id], onDelete: Restrict)
+  proposalItem ProposalItem @relation(fields: [proposalItemId], references: [id], onDelete: Cascade)
+  coverage     Coverage     @relation(fields: [coverageId], references: [id], onDelete: Restrict)
+
+  @@unique([proposalItemId, coverageId])
+  @@index([brokerageId])
+  @@index([brokerageId, coverageId])
+  @@map("proposal_item_coverages")
+}
+
+model Policy {
+  id                     String           @id @default(uuid(7))
+  brokerageId            String           @map("brokerage_id")
+  policyNumber           String           @map("policy_number") // número da seguradora
+  proposalId             String           @unique @map("proposal_id") // 1 proposta → no máx. 1 apólice
+  previousPolicyId       String?          @unique @map("previous_policy_id") // renovação
+  clientId               String           @map("client_id")
+  insurerId              String           @map("insurer_id")
+  lineId                 String           @map("line_id")
+  agentId                String?          @map("agent_id")
+  producerId             String?          @map("producer_id")
+  status                 PolicyStatus     @default(ACTIVE)
+  issueDate              DateTime         @map("issue_date") @db.Date
+  startDate              DateTime         @map("start_date") @db.Date
+  endDate                DateTime         @map("end_date") @db.Date
+  netPremium             Decimal          @map("net_premium") @db.Decimal(14, 2)
+  policyFee              Decimal          @default(0) @map("policy_fee") @db.Decimal(14, 2)
+  iofAmount              Decimal          @map("iof_amount") @db.Decimal(14, 2)
+  totalPremium           Decimal          @map("total_premium") @db.Decimal(14, 2)
+  installmentsCount      Int              @map("installments_count")
+  paymentMethod          PaymentMethod    @map("payment_method")
+  commissionRatePercent  Decimal          @map("commission_rate_percent") @db.Decimal(5, 2) // congelado
+  agentSharePercent      Decimal          @default(0) @map("agent_share_percent") @db.Decimal(5, 2) // congelado
+  producerSharePercent   Decimal          @default(0) @map("producer_share_percent") @db.Decimal(5, 2) // congelado
+  cancellationDate       DateTime?        @map("cancellation_date") @db.Date
+  cancellationReason     String?          @map("cancellation_reason")
+  refundNetPremium       Decimal?         @map("refund_net_premium") @db.Decimal(14, 2)
+  cancelledAt            DateTime?        @map("cancelled_at")
+  notes                  String?          @db.Text
+  aiSummary              String?          @map("ai_summary") @db.Text
+  aiSummaryStatus        AiSummaryStatus? @map("ai_summary_status")
+  aiSummaryError         String?          @map("ai_summary_error")
+  aiSummaryRequestedAt   DateTime?        @map("ai_summary_requested_at")
+  aiSummaryRequestedById String?          @map("ai_summary_requested_by_id")
+  aiSummaryGeneratedAt   DateTime?        @map("ai_summary_generated_at")
+  createdById            String?          @map("created_by_id")
+  createdAt              DateTime         @default(now()) @map("created_at")
+  updatedAt              DateTime         @updatedAt @map("updated_at")
+
+  brokerage      Brokerage           @relation(fields: [brokerageId], references: [id], onDelete: Restrict)
+  proposal       Proposal            @relation(fields: [proposalId], references: [id], onDelete: Restrict)
+  previousPolicy Policy?             @relation("PolicyRenewal", fields: [previousPolicyId], references: [id], onDelete: Restrict)
+  nextPolicy     Policy?             @relation("PolicyRenewal")
+  client         Client              @relation(fields: [clientId], references: [id], onDelete: Restrict)
+  insurer        Insurer             @relation(fields: [insurerId], references: [id], onDelete: Restrict)
+  line           InsuranceLine       @relation(fields: [lineId], references: [id], onDelete: Restrict)
+  agent          Agent?              @relation(fields: [agentId], references: [id], onDelete: Restrict)
+  producer       Producer?           @relation(fields: [producerId], references: [id], onDelete: Restrict)
+  items          PolicyItem[]
+  installments   PolicyInstallment[]
+  endorsements   Endorsement[]
+  claims         Claim[]
+  renewalAsPrevious Renewal?         @relation("RenewalPrevious")
+  renewalAsNew   Renewal?            @relation("RenewalNew")
+  commissions    Commission[]
+  attachments    Attachment[]
+
+  @@unique([brokerageId, policyNumber])
+  @@index([brokerageId])
+  @@index([brokerageId, status])
+  @@index([brokerageId, clientId])
+  @@index([brokerageId, insurerId])
+  @@index([brokerageId, lineId])
+  @@index([brokerageId, agentId])
+  @@index([brokerageId, producerId])
+  @@index([brokerageId, startDate])
+  @@index([brokerageId, endDate])
+  @@index([brokerageId, issueDate])
+  @@map("policies")
+}
+
+model PolicyItem {
+  id                      String           @id @default(uuid(7))
+  brokerageId             String           @map("brokerage_id")
+  policyId                String           @map("policy_id")
+  coveredItemId           String           @map("covered_item_id")
+  status                  PolicyItemStatus @default(ACTIVE)
+  includedAt              DateTime         @map("included_at") @db.Date // início da cobertura do item
+  excludedAt              DateTime?        @map("excluded_at") @db.Date // fim da cobertura do item
+  includedByEndorsementId String?          @map("included_by_endorsement_id")
+  excludedByEndorsementId String?          @map("excluded_by_endorsement_id")
+  createdAt               DateTime         @default(now()) @map("created_at")
+  updatedAt               DateTime         @updatedAt @map("updated_at")
+
+  brokerage   Brokerage            @relation(fields: [brokerageId], references: [id], onDelete: Restrict)
+  policy      Policy               @relation(fields: [policyId], references: [id], onDelete: Restrict)
+  coveredItem CoveredItem          @relation(fields: [coveredItemId], references: [id], onDelete: Restrict)
+  coverages   PolicyItemCoverage[]
+  claims      Claim[]
+
+  @@unique([policyId, coveredItemId])
+  @@index([brokerageId])
+  @@index([brokerageId, policyId])
+  @@index([brokerageId, coveredItemId])
+  @@index([brokerageId, status])
+  @@map("policy_items")
+}
+
+model PolicyItemCoverage {
+  id               String   @id @default(uuid(7))
+  brokerageId      String   @map("brokerage_id")
+  policyItemId     String   @map("policy_item_id")
+  coverageId       String   @map("coverage_id")
+  insuredAmount    Decimal  @map("insured_amount") @db.Decimal(14, 2)
+  deductibleAmount Decimal? @map("deductible_amount") @db.Decimal(14, 2)
+  premiumAmount    Decimal? @map("premium_amount") @db.Decimal(14, 2)
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  brokerage  Brokerage  @relation(fields: [brokerageId], references: [id], onDelete: Restrict)
+  policyItem PolicyItem @relation(fields: [policyItemId], references: [id], onDelete: Restrict)
+  coverage   Coverage   @relation(fields: [coverageId], references: [id], onDelete: Restrict)
+
+  @@unique([policyItemId, coverageId])
+  @@index([brokerageId])
+  @@index([brokerageId, coverageId])
+  @@map("policy_item_coverages")
+}
+
+model PolicyInstallment {
+  id            String            @id @default(uuid(7))
+  brokerageId   String            @map("brokerage_id")
+  policyId      String            @map("policy_id")
+  endorsementId String?           @map("endorsement_id") // parcelas de endosso com cobrança
+  sequence      Int // único por apólice: 1..n da apólice, n+1.. dos endossos
+  label         String // "1/10", "Endosso 2 — 1/3"
+  dueDate       DateTime          @map("due_date") @db.Date
+  amount        Decimal           @db.Decimal(14, 2) // valor total da parcela
+  netAmount     Decimal           @map("net_amount") @db.Decimal(14, 2) // parte de prêmio líquido (base da comissão)
+  status        InstallmentStatus @default(PENDING)
+  paidAt        DateTime?         @map("paid_at") @db.Date
+  paidById      String?           @map("paid_by_id")
+  createdAt     DateTime          @default(now()) @map("created_at")
+  updatedAt     DateTime          @updatedAt @map("updated_at")
+
+  brokerage   Brokerage    @relation(fields: [brokerageId], references: [id], onDelete: Restrict)
+  policy      Policy       @relation(fields: [policyId], references: [id], onDelete: Restrict)
+  endorsement Endorsement? @relation(fields: [endorsementId], references: [id], onDelete: Restrict)
+  commissions Commission[]
+
+  @@unique([policyId, sequence])
+  @@index([brokerageId])
+  @@index([brokerageId, status, dueDate])
+  @@index([brokerageId, policyId])
+  @@index([brokerageId, paidAt])
+  @@map("policy_installments")
+}
+
+model Endorsement {
+  id                       String            @id @default(uuid(7))
+  brokerageId              String            @map("brokerage_id")
+  policyId                 String            @map("policy_id")
+  number                   Int // sequência interna por apólice (1, 2, 3...)
+  insurerEndorsementNumber String?           @map("insurer_endorsement_number")
+  type                     EndorsementType
+  status                   EndorsementStatus @default(DRAFT)
+  description              String            @db.Text
+  effectiveDate            DateTime          @map("effective_date") @db.Date
+  requestedAt              DateTime?         @map("requested_at")
+  issueDate                DateTime?         @map("issue_date") @db.Date
+  premiumDelta             Decimal           @default(0) @map("premium_delta") @db.Decimal(14, 2) // prêmio líquido (+ cobrança / − restituição)
+  iofDelta                 Decimal           @default(0) @map("iof_delta") @db.Decimal(14, 2)
+  totalDelta               Decimal           @default(0) @map("total_delta") @db.Decimal(14, 2)
+  installmentsCount        Int?              @map("installments_count") // só quando premiumDelta > 0
+  firstDueDate             DateTime?         @map("first_due_date") @db.Date
+  changes                  Json // instruções estruturadas por tipo (seção 8.9)
+  rejectionReason          String?           @map("rejection_reason")
+  cancellationReason       String?           @map("cancellation_reason")
+  createdById              String?           @map("created_by_id")
+  createdAt                DateTime          @default(now()) @map("created_at")
+  updatedAt                DateTime          @updatedAt @map("updated_at")
+
+  brokerage    Brokerage           @relation(fields: [brokerageId], references: [id], onDelete: Restrict)
+  policy       Policy              @relation(fields: [policyId], references: [id], onDelete: Restrict)
+  installments PolicyInstallment[]
+  commissions  Commission[]
+
+  @@unique([policyId, number])
+  @@unique([policyId, insurerEndorsementNumber])
+  @@index([brokerageId])
+  @@index([brokerageId, policyId])
+  @@index([brokerageId, status])
+  @@index([brokerageId, type])
+  @@index([brokerageId, effectiveDate])
+  @@map("endorsements")
+}
+
+model Claim {
+  id                     String           @id @default(uuid(7))
+  brokerageId            String           @map("brokerage_id")
+  number                 String // SIN-2026-000045
+  insurerClaimNumber     String?          @map("insurer_claim_number")
+  policyId               String           @map("policy_id")
+  policyItemId           String           @map("policy_item_id")
+  clientId               String           @map("client_id") // desnormalizado da apólice
+  status                 ClaimStatus      @default(REPORTED)
+  occurrenceDate         DateTime         @map("occurrence_date") @db.Date
+  reportedDate           DateTime         @map("reported_date") @db.Date
+  description            String           @db.Text
+  location               String?
+  claimedAmount          Decimal?         @map("claimed_amount") @db.Decimal(14, 2)
+  approvedAmount         Decimal?         @map("approved_amount") @db.Decimal(14, 2)
+  deductibleAmount       Decimal?         @map("deductible_amount") @db.Decimal(14, 2)
+  paidAmount             Decimal?         @map("paid_amount") @db.Decimal(14, 2)
+  paidDate               DateTime?        @map("paid_date") @db.Date
+  deniedReason           String?          @map("denied_reason")
+  closedAt               DateTime?        @map("closed_at")
+  aiSummary              String?          @map("ai_summary") @db.Text
+  aiSummaryStatus        AiSummaryStatus? @map("ai_summary_status")
+  aiSummaryError         String?          @map("ai_summary_error")
+  aiSummaryRequestedAt   DateTime?        @map("ai_summary_requested_at")
+  aiSummaryRequestedById String?          @map("ai_summary_requested_by_id")
+  aiSummaryGeneratedAt   DateTime?        @map("ai_summary_generated_at")
+  createdById            String?          @map("created_by_id")
+  createdAt              DateTime         @default(now()) @map("created_at")
+  updatedAt              DateTime         @updatedAt @map("updated_at")
+
+  brokerage   Brokerage      @relation(fields: [brokerageId], references: [id], onDelete: Restrict)
+  policy      Policy         @relation(fields: [policyId], references: [id], onDelete: Restrict)
+  policyItem  PolicyItem     @relation(fields: [policyItemId], references: [id], onDelete: Restrict)
+  client      Client         @relation(fields: [clientId], references: [id], onDelete: Restrict)
+  history     ClaimHistory[]
+  attachments Attachment[]
+
+  @@unique([brokerageId, number])
+  @@index([brokerageId])
+  @@index([brokerageId, status])
+  @@index([brokerageId, policyId])
+  @@index([brokerageId, clientId])
+  @@index([brokerageId, occurrenceDate])
+  @@index([brokerageId, createdAt])
+  @@map("claims")
+}
+
+model ClaimHistory {
+  id          String       @id @default(uuid(7))
+  brokerageId String       @map("brokerage_id")
+  claimId     String       @map("claim_id")
+  fromStatus  ClaimStatus? @map("from_status")
+  toStatus    ClaimStatus? @map("to_status")
+  note        String?      @db.Text
+  userId      String?      @map("user_id")
+  createdAt   DateTime     @default(now()) @map("created_at")
+  updatedAt   DateTime     @updatedAt @map("updated_at")
+
+  brokerage Brokerage @relation(fields: [brokerageId], references: [id], onDelete: Restrict)
+  claim     Claim     @relation(fields: [claimId], references: [id], onDelete: Restrict)
+
+  @@index([brokerageId])
+  @@index([brokerageId, claimId, createdAt])
+  @@map("claim_history")
+}
+
+model Renewal {
+  id               String        @id @default(uuid(7))
+  brokerageId      String        @map("brokerage_id")
+  previousPolicyId String        @unique @map("previous_policy_id")
+  newPolicyId      String?       @unique @map("new_policy_id")
+  status           RenewalStatus @default(PENDING)
+  dueDate          DateTime      @map("due_date") @db.Date // = endDate da apólice anterior
+  assignedToUserId String?       @map("assigned_to_user_id")
+  lostReason       String?       @map("lost_reason")
+  notes            String?       @db.Text
+  createdById      String?       @map("created_by_id") // null = criada pelo scheduler
+  createdAt        DateTime      @default(now()) @map("created_at")
+  updatedAt        DateTime      @updatedAt @map("updated_at")
+
+  brokerage      Brokerage @relation(fields: [brokerageId], references: [id], onDelete: Restrict)
+  previousPolicy Policy    @relation("RenewalPrevious", fields: [previousPolicyId], references: [id], onDelete: Restrict)
+  newPolicy      Policy?   @relation("RenewalNew", fields: [newPolicyId], references: [id], onDelete: Restrict)
+  proposal       Proposal?
+
+  @@index([brokerageId])
+  @@index([brokerageId, status])
+  @@index([brokerageId, dueDate])
+  @@index([brokerageId, assignedToUserId])
+  @@map("renewals")
+}
+
+model Commission {
+  id                  String           @id @default(uuid(7))
+  brokerageId         String           @map("brokerage_id")
+  sourceKey           String           @map("source_key") // idempotência: installment:<id> | endorsement:<id> | cancellation:<policyId>
+  kind                CommissionKind
+  status              CommissionStatus @default(PENDING)
+  policyId            String           @map("policy_id")
+  installmentId       String?          @map("installment_id")
+  endorsementId       String?          @map("endorsement_id")
+  insurerId           String           @map("insurer_id") // desnormalizado para relatórios
+  agentId             String?          @map("agent_id") // desnormalizado
+  producerId          String?          @map("producer_id") // desnormalizado
+  baseAmount          Decimal          @map("base_amount") @db.Decimal(14, 2) // prêmio líquido base (negativo no estorno)
+  ratePercent         Decimal          @map("rate_percent") @db.Decimal(5, 2) // snapshot da taxa da apólice
+  amount              Decimal          @db.Decimal(14, 2) // negativo no estorno
+  competenceDate      DateTime         @map("competence_date") @db.Date // data do fato gerador
+  settledAt           DateTime?        @map("settled_at") @db.Date
+  settlementReference String?          @map("settlement_reference")
+  cancelledAt         DateTime?        @map("cancelled_at")
+  cancelReason        String?          @map("cancel_reason")
+  createdAt           DateTime         @default(now()) @map("created_at")
+  updatedAt           DateTime         @updatedAt @map("updated_at")
+
+  brokerage   Brokerage          @relation(fields: [brokerageId], references: [id], onDelete: Restrict)
+  policy      Policy             @relation(fields: [policyId], references: [id], onDelete: Restrict)
+  installment PolicyInstallment? @relation(fields: [installmentId], references: [id], onDelete: Restrict)
+  endorsement Endorsement?       @relation(fields: [endorsementId], references: [id], onDelete: Restrict)
+  insurer     Insurer            @relation(fields: [insurerId], references: [id], onDelete: Restrict)
+  agent       Agent?             @relation(fields: [agentId], references: [id], onDelete: Restrict)
+  producer    Producer?          @relation(fields: [producerId], references: [id], onDelete: Restrict)
+  splits      CommissionSplit[]
+
+  @@unique([brokerageId, sourceKey])
+  @@index([brokerageId])
+  @@index([brokerageId, status])
+  @@index([brokerageId, kind])
+  @@index([brokerageId, policyId])
+  @@index([brokerageId, insurerId])
+  @@index([brokerageId, competenceDate])
+  @@index([brokerageId, installmentId])
+  @@map("commissions")
+}
+
+model CommissionSplit {
+  id               String               @id @default(uuid(7))
+  brokerageId      String               @map("brokerage_id")
+  commissionId     String               @map("commission_id")
+  beneficiaryType  SplitBeneficiaryType @map("beneficiary_type")
+  agentId          String?              @map("agent_id")
+  producerId       String?              @map("producer_id")
+  kind             CommissionKind
+  sharePercent     Decimal              @map("share_percent") @db.Decimal(5, 2) // snapshot
+  amount           Decimal              @db.Decimal(14, 2) // negativo no estorno
+  status           SplitStatus          @default(PENDING)
+  paidAt           DateTime?            @map("paid_at") @db.Date
+  paymentReference String?              @map("payment_reference")
+  reversedAt       DateTime?            @map("reversed_at")
+  reversalReason   String?              @map("reversal_reason")
+  createdAt        DateTime             @default(now()) @map("created_at")
+  updatedAt        DateTime             @updatedAt @map("updated_at")
+
+  brokerage  Brokerage  @relation(fields: [brokerageId], references: [id], onDelete: Restrict)
+  commission Commission @relation(fields: [commissionId], references: [id], onDelete: Restrict)
+  agent      Agent?     @relation(fields: [agentId], references: [id], onDelete: Restrict)
+  producer   Producer?  @relation(fields: [producerId], references: [id], onDelete: Restrict)
+
+  @@unique([commissionId, beneficiaryType])
+  @@index([brokerageId])
+  @@index([brokerageId, status])
+  @@index([brokerageId, agentId])
+  @@index([brokerageId, producerId])
+  @@index([brokerageId, beneficiaryType])
+  @@map("commission_splits")
+}
+
+model Pipeline {
+  id          String   @id @default(uuid(7))
+  brokerageId String   @unique @map("brokerage_id") // um pipeline por corretora no MVP
+  name        String
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  brokerage Brokerage       @relation(fields: [brokerageId], references: [id], onDelete: Cascade)
+  stages    PipelineStage[]
+  deals     Deal[]
+
+  @@index([brokerageId])
+  @@map("pipelines")
+}
+
+model PipelineStage {
+  id          String    @id @default(uuid(7))
+  brokerageId String    @map("brokerage_id")
+  pipelineId  String    @map("pipeline_id")
+  name        String
+  color       String // token do DS (allowlist na seção 8.13)
+  position    Int
+  kind        StageKind @default(OPEN)
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  brokerage Brokerage @relation(fields: [brokerageId], references: [id], onDelete: Cascade)
+  pipeline  Pipeline  @relation(fields: [pipelineId], references: [id], onDelete: Cascade)
+  deals     Deal[]
+
+  @@unique([pipelineId, name])
+  @@index([brokerageId])
+  @@index([brokerageId, pipelineId, position])
+  @@map("pipeline_stages")
+}
+
+model Deal {
+  id                     String           @id @default(uuid(7))
+  brokerageId            String           @map("brokerage_id")
+  pipelineId             String           @map("pipeline_id")
+  stageId                String           @map("stage_id")
+  position               Int // ordem dentro da etapa (lacunas de 1024)
+  title                  String
+  clientId               String?          @map("client_id")
+  leadName               String?          @map("lead_name") // quando ainda não é cliente
+  leadEmail              String?          @map("lead_email")
+  leadPhone              String?          @map("lead_phone")
+  lineId                 String?          @map("line_id")
+  insurerId              String?          @map("insurer_id")
+  expectedPremium        Decimal?         @map("expected_premium") @db.Decimal(14, 2)
+  expectedCloseDate      DateTime?        @map("expected_close_date") @db.Date
+  ownerUserId            String?          @map("owner_user_id")
+  agentId                String?          @map("agent_id")
+  producerId             String?          @map("producer_id")
+  status                 DealStatus       @default(OPEN)
+  wonAt                  DateTime?        @map("won_at")
+  lostAt                 DateTime?        @map("lost_at")
+  lostReason             String?          @map("lost_reason")
+  notes                  String?          @db.Text
+  aiSummary              String?          @map("ai_summary") @db.Text
+  aiSummaryStatus        AiSummaryStatus? @map("ai_summary_status")
+  aiSummaryError         String?          @map("ai_summary_error")
+  aiSummaryRequestedAt   DateTime?        @map("ai_summary_requested_at")
+  aiSummaryRequestedById String?          @map("ai_summary_requested_by_id")
+  aiSummaryGeneratedAt   DateTime?        @map("ai_summary_generated_at")
+  createdById            String?          @map("created_by_id")
+  createdAt              DateTime         @default(now()) @map("created_at")
+  updatedAt              DateTime         @updatedAt @map("updated_at")
+
+  brokerage  Brokerage      @relation(fields: [brokerageId], references: [id], onDelete: Restrict)
+  pipeline   Pipeline       @relation(fields: [pipelineId], references: [id], onDelete: Restrict)
+  stage      PipelineStage  @relation(fields: [stageId], references: [id], onDelete: Restrict)
+  client     Client?        @relation(fields: [clientId], references: [id], onDelete: SetNull)
+  line       InsuranceLine? @relation(fields: [lineId], references: [id], onDelete: SetNull)
+  insurer    Insurer?       @relation(fields: [insurerId], references: [id], onDelete: SetNull)
+  agent      Agent?         @relation(fields: [agentId], references: [id], onDelete: SetNull)
+  producer   Producer?      @relation(fields: [producerId], references: [id], onDelete: SetNull)
+  proposal   Proposal?
+  activities DealActivity[]
+
+  @@index([brokerageId])
+  @@index([brokerageId, stageId, position])
+  @@index([brokerageId, status])
+  @@index([brokerageId, clientId])
+  @@index([brokerageId, ownerUserId])
+  @@index([brokerageId, agentId])
+  @@index([brokerageId, producerId])
+  @@index([brokerageId, expectedCloseDate])
+  @@index([brokerageId, createdAt])
+  @@map("deals")
+}
+
+model DealActivity {
+  id          String           @id @default(uuid(7))
+  brokerageId String           @map("brokerage_id")
+  dealId      String           @map("deal_id")
+  type        DealActivityType
+  content     String           @db.Text
+  dueAt       DateTime?        @map("due_at")
+  completedAt DateTime?        @map("completed_at")
+  userId      String?          @map("user_id")
+  createdAt   DateTime         @default(now()) @map("created_at")
+  updatedAt   DateTime         @updatedAt @map("updated_at")
+
+  brokerage Brokerage @relation(fields: [brokerageId], references: [id], onDelete: Restrict)
+  deal      Deal      @relation(fields: [dealId], references: [id], onDelete: Cascade)
+
+  @@index([brokerageId])
+  @@index([brokerageId, dealId, createdAt])
+  @@index([brokerageId, dueAt])
+  @@map("deal_activities")
+}
+
+model Attachment {
+  id           String              @id @default(uuid(7))
+  brokerageId  String              @map("brokerage_id")
+  ownerType    AttachmentOwnerType @map("owner_type")
+  clientId     String?             @map("client_id")
+  proposalId   String?             @map("proposal_id")
+  policyId     String?             @map("policy_id")
+  claimId      String?             @map("claim_id")
+  storageKey   String              @unique @map("storage_key") // <brokerageId>/<yyyy>/<mm>/<uuid> — NUNCA exposto
+  originalName String              @map("original_name")
+  mimeType     String              @map("mime_type")
+  sizeBytes    Int                 @map("size_bytes")
+  sha256       String              @db.VarChar(64)
+  uploadedById String              @map("uploaded_by_id")
+  deletedAt    DateTime?           @map("deleted_at")
+  deletedById  String?             @map("deleted_by_id")
+  createdAt    DateTime            @default(now()) @map("created_at")
+  updatedAt    DateTime            @updatedAt @map("updated_at")
+
+  brokerage Brokerage @relation(fields: [brokerageId], references: [id], onDelete: Restrict)
+  client    Client?   @relation(fields: [clientId], references: [id], onDelete: Restrict)
+  proposal  Proposal? @relation(fields: [proposalId], references: [id], onDelete: Restrict)
+  policy    Policy?   @relation(fields: [policyId], references: [id], onDelete: Restrict)
+  claim     Claim?    @relation(fields: [claimId], references: [id], onDelete: Restrict)
+
+  @@index([brokerageId])
+  @@index([brokerageId, ownerType])
+  @@index([brokerageId, clientId])
+  @@index([brokerageId, proposalId])
+  @@index([brokerageId, policyId])
+  @@index([brokerageId, claimId])
+  @@index([brokerageId, deletedAt])
+  @@map("attachments")
+}
+
+model ReportExport {
+  id            String        @id @default(uuid(7))
+  brokerageId   String        @map("brokerage_id")
+  requestedById String        @map("requested_by_id")
+  type          ReportType
+  format        ReportFormat
+  filters       Json
+  status        ExportStatus  @default(PENDING)
+  storageKey    String?       @unique @map("storage_key")
+  fileName      String?       @map("file_name")
+  sizeBytes     Int?          @map("size_bytes")
+  rowCount      Int?          @map("row_count")
+  error         String?
+  startedAt     DateTime?     @map("started_at")
+  completedAt   DateTime?     @map("completed_at")
+  expiresAt     DateTime?     @map("expires_at")
+  createdAt     DateTime      @default(now()) @map("created_at")
+  updatedAt     DateTime      @updatedAt @map("updated_at")
+
+  brokerage Brokerage @relation(fields: [brokerageId], references: [id], onDelete: Restrict)
+
+  @@index([brokerageId])
+  @@index([brokerageId, requestedById, createdAt])
+  @@index([brokerageId, status])
+  @@index([expiresAt])
+  @@map("report_exports")
+}
+
+model Notification {
+  id          String           @id @default(uuid(7))
+  brokerageId String           @map("brokerage_id")
+  userId      String           @map("user_id")
+  type        NotificationType
+  title       String
+  body        String
+  link        String? // caminho relativo do frontend, ex.: /clients/<id>
+  dedupeKey   String?          @map("dedupe_key") // evita duplicatas em jobs periódicos
+  readAt      DateTime?        @map("read_at")
+  createdAt   DateTime         @default(now()) @map("created_at")
+  updatedAt   DateTime         @updatedAt @map("updated_at")
+
+  brokerage Brokerage @relation(fields: [brokerageId], references: [id], onDelete: Cascade)
+
+  @@unique([brokerageId, userId, dedupeKey])
+  @@index([brokerageId])
+  @@index([brokerageId, userId, readAt])
+  @@index([brokerageId, userId, createdAt])
+  @@map("notifications")
+}
+
+model ChatSession {
+  id            String   @id @default(uuid(7))
+  brokerageId   String   @map("brokerage_id")
+  userId        String   @map("user_id")
+  title         String
+  lastMessageAt DateTime @default(now()) @map("last_message_at")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  brokerage Brokerage     @relation(fields: [brokerageId], references: [id], onDelete: Cascade)
+  messages  ChatMessage[]
+
+  @@index([brokerageId])
+  @@index([brokerageId, userId, lastMessageAt])
+  @@map("chat_sessions")
+}
+
+model ChatMessage {
+  id           String            @id @default(uuid(7))
+  brokerageId  String            @map("brokerage_id")
+  sessionId    String            @map("session_id")
+  role         ChatRole
+  content      String            @db.Text
+  status       ChatMessageStatus @default(COMPLETE)
+  inputTokens  Int?              @map("input_tokens")
+  outputTokens Int?              @map("output_tokens")
+  errorMessage String?           @map("error_message")
+  createdAt    DateTime          @default(now()) @map("created_at")
+  updatedAt    DateTime          @updatedAt @map("updated_at")
+
+  brokerage Brokerage   @relation(fields: [brokerageId], references: [id], onDelete: Cascade)
+  session   ChatSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([brokerageId])
+  @@index([brokerageId, sessionId, createdAt])
+  @@map("chat_messages")
+}
+
+model AuditLog {
+  id          String   @id @default(uuid(7))
+  brokerageId String?  @map("brokerage_id") // null = ação de plataforma (superadmin/sistema global)
+  actorType   String   @map("actor_type") // user | system | superadmin
+  actorUserId String?  @map("actor_user_id")
+  action      String // ex.: policy.cancel, client.update, admin.brokerage.suspend
+  entityType  String   @map("entity_type")
+  entityId    String?  @map("entity_id")
+  changes     Json? // { before, after } só com campos alterados; sem segredos
+  ip          String?
+  userAgent   String?  @map("user_agent")
+  requestId   String?  @map("request_id")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  brokerage Brokerage? @relation(fields: [brokerageId], references: [id], onDelete: Restrict)
+
+  @@index([brokerageId])
+  @@index([brokerageId, createdAt])
+  @@index([entityType, entityId])
+  @@index([actorUserId])
+  @@index([action])
+  @@index([createdAt])
+  @@map("audit_logs")
+}
