@@ -31,8 +31,8 @@ const log = createLogger('api').child({ component: 'onboarding' });
 /** Página do frontend aberta depois que o link de verificação é confirmado. */
 export const VERIFY_EMAIL_CALLBACK = '/verify-email?status=success';
 
-const EMAIL_TAKEN = 'E-mail já cadastrado. Faça login ou recupere sua senha.';
-const CNPJ_TAKEN = 'CNPJ já cadastrado na plataforma.';
+const EMAIL_TAKEN = 'Email already registered. Sign in or reset your password.';
+const CNPJ_TAKEN = 'CNPJ already registered on the platform.';
 
 export function listPlans(): PlanResponse[] {
   return PLANS.map((plan) => ({ ...plan, highlights: [...plan.highlights] }));
@@ -70,7 +70,7 @@ function toBrokerageResponse(row: repo.BrokerageRow): BrokerageResponse {
  * do commit; o login fica bloqueado até a verificação.
  */
 export async function signup(input: SignupBody, meta: RequestMeta): Promise<MessageResponse> {
-  if (!isPlanEnabled(input.plan)) throw new ValidationError('Plano indisponível no momento.');
+  if (!isPlanEnabled(input.plan)) throw new ValidationError('Plan unavailable at the moment.');
 
   // PLATFORM-SCOPE: onboarding — checagens de unicidade global antes de existir tenant
   if (await repo.emailInUse(basePrisma, input.email)) throw new ConflictError(EMAIL_TAKEN);
@@ -149,14 +149,14 @@ export async function signup(input: SignupBody, meta: RequestMeta): Promise<Mess
     log.error({ err: error, brokerageId }, 'falha ao enviar a verificação do cadastro');
   }
 
-  return { message: 'Conta criada. Verifique seu e-mail para ativar o acesso.' };
+  return { message: 'Account created. Check your email to activate access.' };
 }
 
 export async function getCurrent(ctx: RequestContext): Promise<BrokerageResponse> {
   assertCan(ctx, 'organization', 'read');
   // PLATFORM-SCOPE: Brokerage é o próprio tenant; filtro pelo brokerageId do contexto
   const row = await repo.findBrokerage(basePrisma, ctx.brokerageId);
-  if (!row) throw new NotFoundError('Corretora não encontrada.');
+  if (!row) throw new NotFoundError('Brokerage not found.');
   return toBrokerageResponse(row);
 }
 
@@ -168,7 +168,7 @@ export async function updateCurrent(
   // PLATFORM-SCOPE: Brokerage é o próprio tenant; filtro pelo brokerageId do contexto
   const updated = await basePrisma.$transaction(async (tx) => {
     const before = await repo.findBrokerage(tx, ctx.brokerageId);
-    if (!before) throw new NotFoundError('Corretora não encontrada.');
+    if (!before) throw new NotFoundError('Brokerage not found.');
     const current = toBrokerageResponse(before);
 
     const legalName = input.legalName ?? before.legalName;

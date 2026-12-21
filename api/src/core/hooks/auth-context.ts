@@ -23,14 +23,14 @@ async function loadSession(request: FastifyRequest): Promise<AuthSession> {
   });
   if (!session) throw new UnauthenticatedError();
   // Impersonação desabilitada (PRD, seção 13.2): sessão impersonada nunca é aceita.
-  if (session.session.impersonatedBy) throw new ForbiddenError('Impersonação desabilitada.');
+  if (session.session.impersonatedBy) throw new ForbiddenError('Impersonation is disabled.');
   if (
     isUserBanned({
       banned: session.user.banned ?? null,
       banExpires: session.user.banExpires ?? null,
     })
   ) {
-    throw new ForbiddenError('Usuário bloqueado.');
+    throw new ForbiddenError('User is blocked.');
   }
   request.authSession = session;
   setLogContext({ userId: session.user.id });

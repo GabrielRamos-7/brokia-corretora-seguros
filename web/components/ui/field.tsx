@@ -3,6 +3,7 @@
 'use client';
 
 import { createContext, useContext, useId, type ReactNode } from 'react';
+import { translateKnownMessage } from '@/lib/api-messages';
 import { cn } from '@/lib/cn';
 import { Icon } from './icon';
 
@@ -54,7 +55,7 @@ export function Field({ label, hint, error, optional, aside, className, children
         {error ? (
           <p id={errorId} className="flex items-start gap-1.5 text-xs font-medium text-danger-700">
             <Icon name="lucide:circle-alert" size={14} className="mt-px shrink-0" />
-            {error}
+            {translateKnownMessage(error)}
           </p>
         ) : (
           hint && (

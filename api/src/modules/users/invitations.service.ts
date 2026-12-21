@@ -44,8 +44,8 @@ const log = createLogger('api').child({ component: 'invitations' });
 
 export const INVITATION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
-const NOT_FOUND = 'Convite não encontrado.';
-const GONE = 'Este convite expirou ou já foi utilizado.';
+const NOT_FOUND = 'Invitation not found.';
+const GONE = 'This invitation has expired or was already used.';
 
 type Tx = Prisma.TransactionClient;
 
@@ -148,10 +148,10 @@ export async function create(
   const created = await basePrisma.$transaction(async (tx) => {
     await repo.lockInvitationEmail(tx, ctx.brokerageId, input.email);
     if (await repo.isMemberEmail(tx, ctx.brokerageId, input.email)) {
-      throw new ConflictError('Este e-mail já faz parte da corretora.');
+      throw new ConflictError('This email is already part of the brokerage.');
     }
     if (await repo.findOpenInvitation(tx, ctx.brokerageId, input.email, now)) {
-      throw new ConflictError('Já existe um convite pendente para este e-mail.');
+      throw new ConflictError('There is already a pending invitation for this email.');
     }
     await assertPartnerAvailable(tx, ctx.brokerageId, input);
     await repo.cancelExpired(tx, ctx.brokerageId, input.email, now);
@@ -194,7 +194,7 @@ async function findManageable(tx: Tx | typeof basePrisma, ctx: RequestContext, i
   const row = await repo.findInvitation(tx, ctx.brokerageId, id);
   if (!row) throw new NotFoundError(NOT_FOUND);
   if (!canManageMember(ctx.role, row.role)) {
-    throw new ForbiddenError('Seu papel não permite gerenciar este convite.');
+    throw new ForbiddenError('Your role does not allow managing this invitation.');
   }
   return row;
 }
@@ -295,7 +295,7 @@ async function join(
 
   if (!(await repo.markAccepted(tx, invitation.id, now))) throw new GoneError(GONE);
   if (await repo.findMembership(tx, brokerageId, joiner.userId)) {
-    throw new ConflictError('Você já faz parte desta corretora.');
+    throw new ConflictError('You are already part of this brokerage.');
   }
   await tx.member.create({
     data: { id: randomUUID(), brokerageId, userId: joiner.userId, role },
@@ -341,7 +341,7 @@ export async function accept(
   const preview = await loadOpen(basePrisma, id, now);
   // PLATFORM-SCOPE: unicidade global do e-mail
   if (await repo.findUserByEmail(basePrisma, preview.email)) {
-    throw new ConflictError('Este e-mail já possui conta. Faça login para aceitar o convite.');
+    throw new ConflictError('This email already has an account. Sign in to accept the invitation.');
   }
   const passwordHash = await hashUserPassword(input.password);
 
@@ -349,7 +349,9 @@ export async function accept(
   const events = await basePrisma.$transaction(async (tx) => {
     const invitation = await loadOpen(tx, id, now);
     if (await repo.findUserByEmail(tx, invitation.email)) {
-      throw new ConflictError('Este e-mail já possui conta. Faça login para aceitar o convite.');
+      throw new ConflictError(
+        'This email already has an account. Sign in to accept the invitation.',
+      );
     }
     const user = await createCredentialUser(tx, {
       name: input.name,
@@ -361,7 +363,7 @@ export async function accept(
   });
 
   await publishNotifications(events);
-  return { message: 'Conta criada. Faça login para acessar a corretora.' };
+  return { message: 'Account created. Sign in to access the brokerage.' };
 }
 
 export interface ExistingAccount {
@@ -382,7 +384,7 @@ export async function acceptExisting(
   const events = await basePrisma.$transaction(async (tx) => {
     const invitation = await loadOpen(tx, id, now);
     if (invitation.email.toLowerCase() !== account.email.toLowerCase()) {
-      throw new ForbiddenError('Este convite foi enviado para outro e-mail.');
+      throw new ForbiddenError('This invitation was sent to another email.');
     }
     const result = await join(
       tx,

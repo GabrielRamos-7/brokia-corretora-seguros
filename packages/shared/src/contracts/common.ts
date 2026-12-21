@@ -9,8 +9,8 @@ export const emailSchema = z.string().trim().toLowerCase().max(254).pipe(z.email
 /** Senha de login (PRD, seção 13.2): 10 a 128 caracteres. */
 export const passwordSchema = z
   .string()
-  .min(10, 'A senha deve ter no mínimo 10 caracteres.')
-  .max(128, 'A senha deve ter no máximo 128 caracteres.');
+  .min(10, 'Password must be at least 10 characters.')
+  .max(128, 'Password must be at most 128 characters.');
 
 /** Nome de pessoa: 2 a 120 caracteres. */
 export const personNameSchema = z.string().trim().min(2).max(120);
@@ -82,7 +82,7 @@ export const optionalUfSchema = z
   .optional()
   .transform((value) => (value === '' ? null : value))
   .refine((value) => value == null || (UF_CODES as readonly string[]).includes(value), {
-    message: 'UF inválida.',
+    message: 'Invalid state (UF).',
   });
 
 export const messageResponseSchema = z.object({ message: z.string() });
@@ -99,20 +99,20 @@ export const optionalDateOnlySchema = z
   .optional()
   .transform((value) => (value === '' ? null : value))
   .refine((value) => value == null || dateOnlySchema.safeParse(value).success, {
-    message: 'Data inválida. Use AAAA-MM-DD.',
+    message: 'Invalid date. Use YYYY-MM-DD.',
   });
 
 /** CNPJ numérico ou alfanumérico, gravado sem máscara e em maiúsculas. */
 export const cnpjSchema = z
   .string()
   .transform(normalizeCnpj)
-  .refine(isValidCnpj, { message: 'CNPJ inválido.' });
+  .refine(isValidCnpj, { message: 'Invalid CNPJ.' });
 
 /** CPF, gravado só com dígitos. */
 export const cpfSchema = z
   .string()
   .transform(normalizeCpf)
-  .refine(isValidCpf, { message: 'CPF inválido.' });
+  .refine(isValidCpf, { message: 'Invalid CPF.' });
 
 /** E-mail opcional: vazio vira `null`; ausente fica `undefined` (não altera em PATCH). */
 export const optionalEmailSchema = z
@@ -124,7 +124,7 @@ export const optionalEmailSchema = z
   .optional()
   .transform((value) => (value === '' ? null : value))
   .refine((value) => value == null || z.email().safeParse(value).success, {
-    message: 'E-mail inválido.',
+    message: 'Invalid email.',
   });
 
 /** Status de cadastros (clientes, seguradoras, ramos, coberturas, parceiros e itens). */
@@ -165,9 +165,9 @@ export function percentSchema(min = 0, message?: string) {
   return z
     .string()
     .trim()
-    .regex(/^\d{1,3}(\.\d{1,2})?$/, 'Informe um percentual com até 2 casas decimais.')
+    .regex(/^\d{1,3}(\.\d{1,2})?$/, 'Provide a percentage with up to 2 decimal places.')
     .refine((value) => Number(value) >= min && Number(value) <= 100, {
-      message: message ?? `O percentual deve estar entre ${min} e 100.`,
+      message: message ?? `The percentage must be between ${min} and 100.`,
     });
 }
 
@@ -176,7 +176,7 @@ export const optionalNotesSchema = optionalText(5000);
 
 /** Endereço opcional, comum a clientes e corretora. */
 export const addressFields = {
-  zipCode: optionalDigits(8, 8, 'CEP inválido.'),
+  zipCode: optionalDigits(8, 8, 'Invalid zip code.'),
   street: optionalText(150),
   number: optionalText(20),
   complement: optionalText(100),
@@ -186,7 +186,7 @@ export const addressFields = {
 };
 
 /** Telefone opcional (10 a 13 dígitos depois de remover a máscara). */
-export const optionalPhoneSchema = optionalDigits(10, 13, 'Telefone inválido.');
+export const optionalPhoneSchema = optionalDigits(10, 13, 'Invalid phone number.');
 
 /** Corpo de PATCH precisa alterar algo. */
 export function hasSomeField(body: Record<string, unknown>): boolean {

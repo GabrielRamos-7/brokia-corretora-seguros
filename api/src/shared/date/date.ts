@@ -11,7 +11,7 @@ export function isDateOnly(value: string): boolean {
 
 /** '2026-03-01' → Date('2026-03-01T00:00:00.000Z'). */
 export function parseDateOnly(value: string): Date {
-  if (!isDateOnly(value)) throw new RangeError(`Data inválida: ${value}`);
+  if (!isDateOnly(value)) throw new RangeError(`Invalid date: ${value}`);
   return new Date(`${value}T00:00:00.000Z`);
 }
 

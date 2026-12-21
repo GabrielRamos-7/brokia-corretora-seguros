@@ -7,7 +7,7 @@ import { z } from 'zod';
 export const moneyStringSchema = z
   .string()
   .trim()
-  .regex(/^\d{1,12}(\.\d{1,2})?$/, 'Informe um valor válido, com até 2 casas decimais.');
+  .regex(/^\d{1,12}(\.\d{1,2})?$/, 'Provide a valid amount with up to 2 decimal places.');
 
 export const coverageSelectionSchema = z
   .object({
@@ -25,9 +25,9 @@ export type CoverageSelection = z.infer<typeof coverageSelectionSchema>;
 /** Lista de coberturas de um item: ao menos uma, sem repetir a mesma cobertura do catálogo. */
 export const coverageSelectionListSchema = z
   .array(coverageSelectionSchema)
-  .min(1, 'Selecione ao menos uma cobertura.')
+  .min(1, 'Select at least one coverage.')
   .max(100)
   .refine((items) => new Set(items.map((item) => item.coverageId)).size === items.length, {
-    message: 'A mesma cobertura foi informada mais de uma vez.',
+    message: 'The same coverage was provided more than once.',
   });
 export type CoverageSelectionList = z.infer<typeof coverageSelectionListSchema>;

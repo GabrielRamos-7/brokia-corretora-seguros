@@ -31,44 +31,44 @@ export class AppError extends Error {
 }
 
 export class RequestValidationError extends AppError {
-  constructor(details: unknown = null, message = 'Dados inválidos.') {
+  constructor(details: unknown = null, message = 'Invalid data.') {
     super(400, 'VALIDATION_ERROR', message, details);
   }
 }
 
 export class InvalidHostError extends AppError {
   constructor() {
-    super(400, 'INVALID_HOST', 'Host não permitido.');
+    super(400, 'INVALID_HOST', 'Host not allowed.');
   }
 }
 
 export class UnauthenticatedError extends AppError {
-  constructor(message = 'Faça login para continuar.') {
+  constructor(message = 'Sign in to continue.') {
     super(401, 'UNAUTHENTICATED', message);
   }
 }
 
 export class ForbiddenError extends AppError {
-  constructor(message = 'Você não tem permissão para esta ação.') {
+  constructor(message = 'You do not have permission for this action.') {
     super(403, 'FORBIDDEN', message);
   }
 }
 
 export class TenantRequiredError extends AppError {
   constructor() {
-    super(403, 'TENANT_REQUIRED', 'Selecione uma corretora para continuar.');
+    super(403, 'TENANT_REQUIRED', 'Select a brokerage to continue.');
   }
 }
 
 export class BrokerageSuspendedError extends AppError {
   constructor() {
-    super(403, 'BROKERAGE_SUSPENDED', 'Esta corretora está suspensa. Contate o suporte.');
+    super(403, 'BROKERAGE_SUSPENDED', 'This brokerage is suspended. Contact support.');
   }
 }
 
 export class NotFoundError extends AppError {
   /** Ex.: new NotFoundError('Proposta não encontrada.') */
-  constructor(message = 'Registro não encontrado.') {
+  constructor(message = 'Record not found.') {
     super(404, 'NOT_FOUND', message);
   }
 }
@@ -80,19 +80,19 @@ export class ConflictError extends AppError {
 }
 
 export class GoneError extends AppError {
-  constructor(message = 'Este link expirou.') {
+  constructor(message = 'This link has expired.') {
     super(410, 'GONE', message);
   }
 }
 
 export class PayloadTooLargeError extends AppError {
-  constructor(message = 'Arquivo maior que o limite de 20 MB.') {
+  constructor(message = 'File larger than the 20 MB limit.') {
     super(413, 'PAYLOAD_TOO_LARGE', message);
   }
 }
 
 export class UnsupportedMediaTypeError extends AppError {
-  constructor(message = 'Tipo de arquivo não permitido.') {
+  constructor(message = 'File type not allowed.') {
     super(415, 'UNSUPPORTED_MEDIA_TYPE', message);
   }
 }
@@ -106,7 +106,7 @@ export class ValidationError extends AppError {
 
 export class RateLimitedError extends AppError {
   constructor() {
-    super(429, 'RATE_LIMITED', 'Muitas requisições. Tente novamente em instantes.');
+    super(429, 'RATE_LIMITED', 'Too many requests. Try again shortly.');
   }
 }
 

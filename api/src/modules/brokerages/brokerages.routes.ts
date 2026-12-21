@@ -12,7 +12,7 @@ import { z } from 'zod';
 import { requestMeta } from '../../shared/http/request-meta.js';
 import * as service from './brokerages.service.js';
 
-const TAG = 'Corretora';
+const TAG = 'Brokerage';
 
 export const brokeragesRoutes: FastifyPluginAsyncZod = async (app) => {
   app.get(
@@ -21,7 +21,7 @@ export const brokeragesRoutes: FastifyPluginAsyncZod = async (app) => {
       config: { public: true },
       schema: {
         tags: [TAG],
-        summary: 'Planos disponíveis',
+        summary: 'Available plans',
         response: { 200: z.array(planResponseSchema) },
       },
     },
@@ -42,9 +42,9 @@ export const brokeragesRoutes: FastifyPluginAsyncZod = async (app) => {
       },
       schema: {
         tags: [TAG],
-        summary: 'Cadastro da corretora e do usuário dono',
+        summary: 'Register the brokerage and its owner',
         description:
-          'Cria usuário, corretora, associação `owner` e dados padrão (ramos, coberturas e funil do CRM) numa única transação. O login fica bloqueado até a verificação do e-mail. Só o plano `FREE` está disponível (outros → 422).',
+          'Creates the user, the brokerage, the `owner` membership and default data (lines, coverages and CRM pipeline) in a single transaction. Sign-in stays blocked until the email is verified. Only the `FREE` plan is available (others → 422).',
         body: signupBodySchema,
         response: { 201: messageResponseSchema },
       },
@@ -60,7 +60,7 @@ export const brokeragesRoutes: FastifyPluginAsyncZod = async (app) => {
     {
       schema: {
         tags: [TAG],
-        summary: 'Dados da corretora ativa',
+        summary: 'Active brokerage data',
         response: { 200: brokerageResponseSchema },
       },
     },
@@ -72,9 +72,9 @@ export const brokeragesRoutes: FastifyPluginAsyncZod = async (app) => {
     {
       schema: {
         tags: [TAG],
-        summary: 'Alterar dados cadastrais da corretora ativa',
+        summary: 'Update the active brokerage registration data',
         description:
-          'Só `owner` e `admin`. `cnpj`, `plan` e `status` não são editáveis (campos desconhecidos → 400). Campo vazio ou `null` limpa o valor.',
+          'Only `owner` and `admin`. `cnpj`, `plan` and `status` are not editable (unknown fields → 400). An empty field or `null` clears the value.',
         body: brokerageUpdateBodySchema,
         response: { 200: brokerageResponseSchema },
       },

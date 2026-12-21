@@ -72,7 +72,7 @@ export async function enqueue<J extends JobName>(
     ...(options.jobId ? { jobId: options.jobId } : {}),
     ...(options.delay ? { delay: options.delay } : {}),
   });
-  if (!job.id) throw new Error(`O BullMQ não devolveu id para o job ${name}.`);
+  if (!job.id) throw new Error(`BullMQ returned no id for job ${name}.`);
   return job.id;
 }
 

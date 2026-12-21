@@ -34,11 +34,11 @@ const DOCS_CSP = [
 type Paths = NonNullable<OpenAPIV3_1.Document['paths']>;
 type Schemas = NonNullable<NonNullable<OpenAPIV3_1.Document['components']>['schemas']>;
 
-const AUTH_TAG = 'Autenticação';
+const AUTH_TAG = 'Authentication';
 
 /**
  * Schema do Better Auth (plugin openAPI) reduzido à allowlist de core/plugins/auth.ts, com o
- * prefixo /api/auth e a tag "Autenticação".
+ * prefixo /api/auth e a tag "Authentication".
  */
 async function betterAuthOpenApi(): Promise<{ paths: Paths; schemas: Schemas }> {
   const generated = (await auth.api.generateOpenAPISchema()) as unknown as OpenAPIV3_1.Document;
@@ -76,7 +76,7 @@ function documentResponses(
       const status = Number(code);
       response[code] = {
         ...value,
-        description: SUCCESS_DESCRIPTIONS[status] ?? ERROR_DESCRIPTIONS[status] ?? 'Resposta.',
+        description: SUCCESS_DESCRIPTIONS[status] ?? ERROR_DESCRIPTIONS[status] ?? 'Response.',
       };
     }
   }
@@ -116,38 +116,38 @@ export async function registerSwagger(app: FastifyInstance): Promise<void> {
       info: {
         title: 'Brokia API',
         description:
-          'API REST do Brokia. Todas as mensagens exibidas ao usuário estão em português.',
+          'Brokia REST API. Error messages are in English; the web app translates them for users.',
         version: '1.0.0',
       },
       servers: [{ url: '/' }],
       tags: [
-        { name: 'Saúde', description: 'Verificação de disponibilidade' },
+        { name: 'Health', description: 'Availability check' },
         {
           name: AUTH_TAG,
           description:
-            'Endpoints do Better Auth (sessão por cookie httpOnly). Cadastro público desabilitado.',
+            'Better Auth endpoints (httpOnly cookie session). Public sign-up is disabled.',
         },
-        { name: 'Usuários', description: 'Perfil do usuário autenticado' },
+        { name: 'Users', description: 'Authenticated user profile' },
         {
-          name: 'Corretora',
-          description: 'Planos, cadastro da corretora e dados da corretora ativa',
+          name: 'Brokerage',
+          description: 'Plans, brokerage registration and active brokerage data',
         },
-        { name: 'Membros e convites', description: 'Equipe da corretora, papéis e convites' },
-        { name: 'Auditoria', description: 'Log de auditoria da corretora (owner e admin)' },
+        { name: 'Members and invitations', description: 'Brokerage team, roles and invitations' },
+        { name: 'Audit', description: 'Brokerage audit log (owner and admin)' },
         {
-          name: 'Notificações',
-          description: 'Notificações do usuário e stream em tempo real (SSE)',
+          name: 'Notifications',
+          description: 'User notifications and real-time stream (SSE)',
         },
-        { name: 'Clientes', description: 'Clientes PF e PJ, com escopo de carteira' },
-        { name: 'Seguradoras', description: 'Seguradoras parceiras e comissão padrão' },
-        { name: 'Ramos e coberturas', description: 'Ramos de seguro e o catálogo de coberturas' },
+        { name: 'Clients', description: 'Individual and company clients, with portfolio scope' },
+        { name: 'Insurers', description: 'Partner insurers and default commission' },
+        { name: 'Lines and coverages', description: 'Insurance lines and the coverage catalog' },
         {
-          name: 'Agentes e produtores',
-          description: 'Parceiros comerciais, hierarquia e percentuais de repasse',
+          name: 'Agents and producers',
+          description: 'Commercial partners, hierarchy and payout percentages',
         },
         {
-          name: 'Itens cobertos',
-          description: 'Veículos, imóveis, vidas e demais bens dos clientes',
+          name: 'Covered items',
+          description: 'Vehicles, properties, lives and other client assets',
         },
       ],
     },

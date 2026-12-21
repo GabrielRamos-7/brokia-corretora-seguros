@@ -11,7 +11,7 @@ import { idParamsSchema } from '../../shared/http/params.js';
 import { listInsurersQuerySchema } from './insurers.schemas.js';
 import * as service from './insurers.service.js';
 
-const TAG = 'Seguradoras';
+const TAG = 'Insurers';
 
 export const insurersRoutes: FastifyPluginAsyncZod = async (app) => {
   app.get(
@@ -19,9 +19,9 @@ export const insurersRoutes: FastifyPluginAsyncZod = async (app) => {
     {
       schema: {
         tags: [TAG],
-        summary: 'Listar seguradoras',
+        summary: 'List insurers',
         description:
-          'Todos os papéis. `q` busca por nome, razão social, código SUSEP ou início do CNPJ. Ordenação: `createdAt` ou `name`.',
+          'All roles. `q` searches by name, legal name, SUSEP code or the start of the CNPJ. Sort: `createdAt` or `name`.',
         querystring: listInsurersQuerySchema,
         response: { 200: pageResponseSchema(insurerResponseSchema) },
       },
@@ -34,9 +34,9 @@ export const insurersRoutes: FastifyPluginAsyncZod = async (app) => {
     {
       schema: {
         tags: [TAG],
-        summary: 'Cadastrar seguradora',
+        summary: 'Create an insurer',
         description:
-          'Owner, admin e manager. Nome e CNPJ (opcional) únicos na corretora (409). Comissão padrão entre 0,01% e 100%.',
+          'Owner, admin and manager. Name and CNPJ (optional) unique per brokerage (409). Default commission between 0.01% and 100%.',
         body: insurerCreateBodySchema,
         response: { 201: insurerResponseSchema, ...errorResponses(409) },
       },
@@ -52,7 +52,7 @@ export const insurersRoutes: FastifyPluginAsyncZod = async (app) => {
     {
       schema: {
         tags: [TAG],
-        summary: 'Detalhar seguradora',
+        summary: 'Get an insurer',
         params: idParamsSchema,
         response: { 200: insurerResponseSchema },
       },
@@ -65,9 +65,9 @@ export const insurersRoutes: FastifyPluginAsyncZod = async (app) => {
     {
       schema: {
         tags: [TAG],
-        summary: 'Editar seguradora',
+        summary: 'Update an insurer',
         description:
-          'Owner, admin e manager. Inativa deixa de aparecer nos seletores de novas propostas, mas continua nos registros antigos.',
+          'Owner, admin and manager. An inactive record no longer appears in new-proposal selectors but stays in older records.',
         params: idParamsSchema,
         body: insurerUpdateBodySchema,
         response: { 200: insurerResponseSchema, ...errorResponses(409) },
@@ -81,9 +81,9 @@ export const insurersRoutes: FastifyPluginAsyncZod = async (app) => {
     {
       schema: {
         tags: [TAG],
-        summary: 'Excluir seguradora',
+        summary: 'Delete an insurer',
         description:
-          'Owner, admin e manager. Só sem propostas, apólices e negociações (409: inative em vez de excluir).',
+          'Owner, admin and manager. Only when there are no proposals, policies or deals (409: deactivate instead).',
         params: idParamsSchema,
         response: { ...noContentResponse, ...errorResponses(409) },
       },

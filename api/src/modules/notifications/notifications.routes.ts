@@ -15,7 +15,7 @@ import { assertCan } from '../../shared/auth/assert-can.js';
 import { listNotificationsQuerySchema } from './notifications.schemas.js';
 import * as service from './notifications.service.js';
 
-const TAG = 'Notificações';
+const TAG = 'Notifications';
 
 export const notificationsRoutes: FastifyPluginAsyncZod = async (app) => {
   app.get(
@@ -23,7 +23,7 @@ export const notificationsRoutes: FastifyPluginAsyncZod = async (app) => {
     {
       schema: {
         tags: [TAG],
-        summary: 'Notificações do usuário na corretora ativa',
+        summary: 'User notifications in the active brokerage',
         querystring: listNotificationsQuerySchema,
         response: { 200: pageResponseSchema(notificationResponseSchema) },
       },
@@ -36,7 +36,7 @@ export const notificationsRoutes: FastifyPluginAsyncZod = async (app) => {
     {
       schema: {
         tags: [TAG],
-        summary: 'Quantidade de notificações não lidas',
+        summary: 'Number of unread notifications',
         response: { 200: unreadCountResponseSchema },
       },
     },
@@ -48,7 +48,7 @@ export const notificationsRoutes: FastifyPluginAsyncZod = async (app) => {
     {
       schema: {
         tags: [TAG],
-        summary: 'Marcar uma notificação como lida',
+        summary: 'Mark a notification as read',
         params: idParamsSchema,
         response: { 200: notificationResponseSchema },
       },
@@ -61,7 +61,7 @@ export const notificationsRoutes: FastifyPluginAsyncZod = async (app) => {
     {
       schema: {
         tags: [TAG],
-        summary: 'Marcar todas como lidas',
+        summary: 'Mark all as read',
         response: { 200: readAllResponseSchema },
       },
     },
@@ -73,9 +73,9 @@ export const notificationsRoutes: FastifyPluginAsyncZod = async (app) => {
     {
       schema: {
         tags: [TAG],
-        summary: 'Stream de notificações (SSE)',
+        summary: 'Notification stream (SSE)',
         description:
-          '`text/event-stream`. Evento `notification` com o mesmo formato da listagem e comentário `: ping` a cada 20 s. Entrega só as notificações do usuário na corretora ativa no momento da conexão; ao trocar de corretora, reconecte.',
+          '`text/event-stream`. `notification` event with the same format as the list and a `: ping` comment every 20 s. Delivers only the user notifications of the brokerage active at connection time; reconnect after switching brokerage.',
       },
     },
     async (request, reply) => {

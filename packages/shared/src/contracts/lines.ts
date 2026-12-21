@@ -8,20 +8,20 @@ export const lineCodeSchema = z
   .string()
   .trim()
   .toUpperCase()
-  .regex(/^[A-Z0-9_]{2,10}$/, 'Use de 2 a 10 caracteres entre A-Z, 0-9 e _.');
+  .regex(/^[A-Z0-9_]{2,10}$/, 'Use 2 to 10 characters from A-Z, 0-9 and _.');
 
 /** Código da cobertura: 2 a 40 caracteres `[A-Z0-9_]`, único dentro do ramo. */
 export const coverageCodeSchema = z
   .string()
   .trim()
   .toUpperCase()
-  .regex(/^[A-Z0-9_]{2,40}$/, 'Use de 2 a 40 caracteres entre A-Z, 0-9 e _.');
+  .regex(/^[A-Z0-9_]{2,40}$/, 'Use 2 to 40 characters from A-Z, 0-9 and _.');
 
 const lineNameSchema = z.string().trim().min(2).max(100);
 const coverageNameSchema = z.string().trim().min(2).max(120);
 
 /** Alíquota de IOF do ramo: de 0 a 100. */
-export const iofRatePercentSchema = percentSchema(0, 'O IOF deve estar entre 0% e 100%.');
+export const iofRatePercentSchema = percentSchema(0, 'IOF must be between 0% and 100%.');
 
 // ---------- Ramos ----------
 
@@ -44,7 +44,7 @@ export const lineUpdateBodySchema = z
     status: recordStatusSchema.optional(),
   })
   .strict()
-  .refine(hasSomeField, { message: 'Informe ao menos um campo para alterar.' });
+  .refine(hasSomeField, { message: 'Provide at least one field to change.' });
 export type LineUpdateBody = z.infer<typeof lineUpdateBodySchema>;
 
 export const LINE_SORT_FIELDS = ['name', 'code', 'createdAt'] as const;
@@ -93,7 +93,7 @@ export const coverageUpdateBodySchema = z
     status: recordStatusSchema.optional(),
   })
   .strict()
-  .refine(hasSomeField, { message: 'Informe ao menos um campo para alterar.' });
+  .refine(hasSomeField, { message: 'Provide at least one field to change.' });
 export type CoverageUpdateBody = z.infer<typeof coverageUpdateBodySchema>;
 
 export const COVERAGE_SORT_FIELDS = ['name', 'code', 'createdAt'] as const;

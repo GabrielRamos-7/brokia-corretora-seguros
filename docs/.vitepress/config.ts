@@ -33,7 +33,10 @@ const config = withMermaid(
         },
         {
           text: 'API',
-          items: [{ text: 'Notificações', link: '/api/notifications' }],
+          items: [
+            { text: 'Erros e idioma', link: '/api/errors' },
+            { text: 'Notificações', link: '/api/notifications' },
+          ],
         },
         {
           text: 'Frontend',

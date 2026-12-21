@@ -21,10 +21,10 @@ import {
 import { toApi } from '../../shared/money/money.js';
 import * as repo from './insurers.repository.js';
 
-const NOT_FOUND = 'Seguradora não encontrada.';
-const NAME_TAKEN = 'Já existe uma seguradora com este nome nesta corretora.';
-const CNPJ_TAKEN = 'Já existe uma seguradora com este CNPJ nesta corretora.';
-export const IN_USE = 'Registro em uso; inative-o em vez de excluir.';
+const NOT_FOUND = 'Insurer not found.';
+const NAME_TAKEN = 'An insurer with this name already exists in this brokerage.';
+const CNPJ_TAKEN = 'An insurer with this CNPJ already exists in this brokerage.';
+export const IN_USE = 'Record in use; deactivate it instead of deleting.';
 
 function toResponse(row: repo.InsurerRow): InsurerResponse {
   return {

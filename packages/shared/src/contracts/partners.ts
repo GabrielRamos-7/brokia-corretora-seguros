@@ -23,7 +23,7 @@ export const PARTNER_KIND_LABELS: Record<PartnerKind, string> = {
 /** Percentual da comissão da corretora repassado ao parceiro: de 0 a 100. */
 export const commissionSharePercentSchema = percentSchema(
   0,
-  'O repasse deve estar entre 0% e 100%.',
+  'The payout share must be between 0% and 100%.',
 );
 
 const partnerNameSchema = z.string().trim().min(2).max(150);
@@ -76,7 +76,7 @@ export const partnerUpdateBodySchema = z
     status: recordStatusSchema.optional(),
   })
   .strict()
-  .refine(hasSomeField, { message: 'Informe ao menos um campo para alterar.' });
+  .refine(hasSomeField, { message: 'Provide at least one field to change.' });
 export type PartnerUpdateBody = z.infer<typeof partnerUpdateBodySchema>;
 
 export const PARTNER_SORT_FIELDS = ['name', 'createdAt'] as const;

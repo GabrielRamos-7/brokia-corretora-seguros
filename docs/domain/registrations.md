@@ -56,8 +56,8 @@ usuário vinculado; reativar devolve o acesso.
 ## Clientes
 
 - **Documento:** CPF para pessoa física e CNPJ (numérico ou alfanumérico) para jurídica, gravado
-  sem máscara. Único por corretora (`409` "Já existe um cliente com este CPF/CNPJ nesta
-  corretora."); o mesmo documento pode existir em outra corretora.
+  sem máscara. Único por corretora (`409` "A client with this CPF/CNPJ already exists in this
+  brokerage."); o mesmo documento pode existir em outra corretora.
 - **Campos por tipo (D-101):** `birthDate` só em PF; `tradeName` e `stateRegistration` só em PJ.
   O campo do outro tipo é aceito e gravado como `null`.
 - **`type` e `document` não mudam:** o `PATCH` recusa os dois com `400`.
@@ -74,7 +74,7 @@ usuário vinculado; reativar devolve o acesso.
 - **Inativação:** `status: INACTIVE` impede novas propostas e negociações (regra aplicada nesses
   módulos).
 - **Exclusão:** só sem itens cobertos, propostas, apólices, sinistros, negociações e anexos (`409`
-  "Cliente possui vínculos; inative-o em vez de excluir."). A auditoria guarda o snapshot `before`.
+  "The client has linked records; deactivate it instead of deleting."). A auditoria guarda o snapshot `before`.
 - **Detalhe:** traz o agente do produtor, os contadores de vínculos e `aiSummary` (gerado na
   Sprint 19; `null` até lá).
 
@@ -82,8 +82,8 @@ usuário vinculado; reativar devolve o acesso.
 
 - `name` único por corretora, sem diferenciar maiúsculas; `cnpj` opcional, válido e único.
 - `defaultCommissionRatePercent` entre 0,01 e 100, em string com 2 casas (`"15.50"`).
-- Exclusão só sem propostas, apólices e negociações (`409` "Registro em uso; inative-o em vez de
-  excluir.").
+- Exclusão só sem propostas, apólices e negociações (`409` "Record in use; deactivate it instead of
+  deleting.").
 
 ## Ramos e coberturas
 
@@ -111,7 +111,7 @@ Uma tabela `Partner` com `kind` `AGENT` ou `PRODUCER` (D-89), exposta em `/api/v
 - **Limite de 100%:** `agente.commissionSharePercent + produtor.commissionSharePercent ≤ 100`,
   validado ao criar ou editar o produtor, ao trocar o agente dele, ao reativá-lo e ao editar o
   percentual do agente (contra o maior percentual entre os produtores ativos dele). Violação →
-  `422` "A soma dos repasses do agente e do produtor não pode ultrapassar 100% da comissão."
+  `422` "The agent and producer payout shares cannot add up to more than 100% of the commission."
 - **Percentuais não retroagem:** mudar valores não altera propostas, apólices, comissões ou
   repasses existentes.
 - **Vínculo de usuário:** pelo aceite de convite (módulo de membros) ou por `PATCH { userId }`, com
@@ -156,11 +156,11 @@ Toda mutação grava `AuditLog` na mesma transação, só com os campos alterado
 
 ## Documentação das rotas
 
-Todas as rotas têm `tags` e `summary` em pt-BR no `/api/docs`. Os erros próprios de cada recurso
+Todas as rotas têm `tags` e `summary` em inglês no `/api/docs`. Os erros próprios de cada recurso
 (`409`, `422` e o `404` do cliente nos itens cobertos) são declarados na rota com
 `errorResponses()` (`shared/http/error-responses.ts`). O plugin do Swagger completa os comuns:
 `400` em rotas com entrada, `401` e `403` fora das rotas públicas, `404` em rotas com `:id`, `429`
-em todas, `204` nas exclusões e as descrições de sucesso em português.
+em todas, `204` nas exclusões e as descrições dos status em inglês.
 
 ## Seed de demonstração
 

@@ -10,9 +10,9 @@ export const auditLogsRoutes: FastifyPluginAsyncZod = async (app) => {
     '/audit-logs',
     {
       schema: {
-        tags: ['Auditoria'],
-        summary: 'Log de auditoria da corretora ativa',
-        description: 'Owner e admin. `from`/`to` são datas (AAAA-MM-DD) em America/Sao_Paulo.',
+        tags: ['Audit'],
+        summary: 'Audit log of the active brokerage',
+        description: 'Owner and admin. `from`/`to` are dates (YYYY-MM-DD) in America/Sao_Paulo.',
         querystring: listAuditLogsQuerySchema,
         response: { 200: pageResponseSchema(auditLogResponseSchema) },
       },

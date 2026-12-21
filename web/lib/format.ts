@@ -1,5 +1,6 @@
 // Formatação só para exibição (PRD, seção 12.1): pt-BR, fuso America/Sao_Paulo.
-import { formatCnpj } from '@brokia/shared';
+import type { PersonType } from '@brokia/shared';
+import { maskCnpj, maskCpf, maskPhone, maskZipCode } from './masks';
 
 const TZ = 'America/Sao_Paulo';
 
@@ -10,10 +11,25 @@ const dateTimeFmt = new Intl.DateTimeFormat('pt-BR', {
   timeStyle: 'short',
 });
 const relativeFmt = new Intl.RelativeTimeFormat('pt-BR', { numeric: 'auto' });
+const moneyFmt = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+const percentFmt = new Intl.NumberFormat('pt-BR', {
+  minimumFractionDigits: 0,
+  maximumFractionDigits: 2,
+});
 
 /** dd/mm/aaaa */
 export function formatDate(value: string | Date): string {
   return dateFmt.format(typeof value === 'string' ? new Date(value) : value);
+}
+
+/**
+ * Data de calendário da API (`AAAA-MM-DD`, sem fuso) em dd/mm/aaaa. Não passa por `Date`, que
+ * leria meia-noite UTC e mostraria o dia anterior em São Paulo.
+ */
+export function formatDateOnly(value: string | null | undefined): string {
+  if (!value) return '';
+  const [year, month, day] = value.slice(0, 10).split('-');
+  return year && month && day ? `${day}/${month}/${year}` : value;
 }
 
 /** dd/mm/aaaa hh:mm */
@@ -35,7 +51,34 @@ export function formatRelative(value: string | Date, now = new Date()): string {
 
 /** CNPJ com máscara (numérico ou alfanumérico). */
 export function formatDocument(value: string): string {
-  return formatCnpj(value);
+  return maskCnpj(value);
+}
+
+/** CPF (11 caracteres) ou CNPJ (14) com máscara; o tipo, quando conhecido, decide. */
+export function formatPersonDocument(value: string | null | undefined, type?: PersonType): string {
+  if (!value) return '';
+  const isCpf = type ? type === 'INDIVIDUAL' : value.length === 11;
+  return isCpf ? maskCpf(value) : maskCnpj(value);
+}
+
+export function formatPhone(value: string | null | undefined): string {
+  return value ? maskPhone(value) : '';
+}
+
+export function formatZipCode(value: string | null | undefined): string {
+  return value ? maskZipCode(value) : '';
+}
+
+/** R$ 1.234,56 (a API manda valores em string decimal com ponto). */
+export function formatMoney(value: string | number | null | undefined): string {
+  if (value === null || value === undefined || value === '') return '';
+  return moneyFmt.format(Number(value));
+}
+
+/** 15,5% */
+export function formatPercent(value: string | number | null | undefined): string {
+  if (value === null || value === undefined || value === '') return '';
+  return `${percentFmt.format(Number(value))}%`;
 }
 
 /** Iniciais para avatar ("Marina Souza" → "MS"). */

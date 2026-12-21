@@ -37,7 +37,7 @@ export const clientCreateBodySchema = z
   .object({
     type: personTypeSchema,
     name: clientNameSchema,
-    document: z.string().trim().min(1, 'Informe o CPF ou CNPJ.'),
+    document: z.string().trim().min(1, 'Provide the CPF or CNPJ.'),
     ...clientProfileFields,
   })
   .strict()
@@ -47,7 +47,7 @@ export const clientCreateBodySchema = z
       ctx.addIssue({
         code: 'custom',
         path: ['document'],
-        message: body.type === 'INDIVIDUAL' ? 'CPF inválido.' : 'CNPJ inválido.',
+        message: body.type === 'INDIVIDUAL' ? 'Invalid CPF.' : 'Invalid CNPJ.',
       });
       return z.NEVER;
     }
@@ -64,7 +64,7 @@ export const clientUpdateBodySchema = z
     status: recordStatusSchema.optional(),
   })
   .strict()
-  .refine(hasSomeField, { message: 'Informe ao menos um campo para alterar.' });
+  .refine(hasSomeField, { message: 'Provide at least one field to change.' });
 export type ClientUpdateBody = z.infer<typeof clientUpdateBodySchema>;
 
 export const CLIENT_SORT_FIELDS = ['createdAt', 'name'] as const;

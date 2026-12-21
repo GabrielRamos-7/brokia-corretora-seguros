@@ -11,7 +11,7 @@ import { idParamsSchema } from '../../shared/http/params.js';
 import { listCoveragesQuerySchema } from './coverages.schemas.js';
 import * as service from './coverages.service.js';
 
-const TAG = 'Ramos e coberturas';
+const TAG = 'Lines and coverages';
 
 export const coveragesRoutes: FastifyPluginAsyncZod = async (app) => {
   app.get(
@@ -19,9 +19,9 @@ export const coveragesRoutes: FastifyPluginAsyncZod = async (app) => {
     {
       schema: {
         tags: [TAG],
-        summary: 'Listar coberturas',
+        summary: 'List coverages',
         description:
-          'Todos os papéis. Filtre pelo ramo com `lineId`; `q` busca por nome ou código. Ordenação: `name` (padrão), `code` ou `createdAt`.',
+          'All roles. Filter by line with `lineId`; `q` searches by name or code. Sort: `name` (default), `code` or `createdAt`.',
         querystring: listCoveragesQuerySchema,
         response: { 200: pageResponseSchema(coverageResponseSchema) },
       },
@@ -34,9 +34,9 @@ export const coveragesRoutes: FastifyPluginAsyncZod = async (app) => {
     {
       schema: {
         tags: [TAG],
-        summary: 'Cadastrar cobertura',
+        summary: 'Create a coverage',
         description:
-          'Owner, admin e manager. Código único dentro do ramo (409). Ramo inexistente → 422. O ramo tem uma única cobertura básica ativa (`isBasic`), obrigatória em todo item de proposta do ramo; marcar uma segunda → 422.',
+          'Owner, admin and manager. Code unique within the line (409). Unknown line → 422. A line has a single active basic coverage (`isBasic`), required in every proposal item of the line; marking a second one → 422.',
         body: coverageCreateBodySchema,
         response: { 201: coverageResponseSchema, ...errorResponses(409, 422) },
       },
@@ -52,7 +52,7 @@ export const coveragesRoutes: FastifyPluginAsyncZod = async (app) => {
     {
       schema: {
         tags: [TAG],
-        summary: 'Detalhar cobertura',
+        summary: 'Get a coverage',
         params: idParamsSchema,
         response: { 200: coverageResponseSchema },
       },
@@ -65,9 +65,9 @@ export const coveragesRoutes: FastifyPluginAsyncZod = async (app) => {
     {
       schema: {
         tags: [TAG],
-        summary: 'Editar cobertura',
+        summary: 'Update a coverage',
         description:
-          'Owner, admin e manager. O ramo não muda. Mesmas regras de código e de cobertura básica do cadastro.',
+          'Owner, admin and manager. The line cannot change. Same code and basic coverage rules as creation.',
         params: idParamsSchema,
         body: coverageUpdateBodySchema,
         response: { 200: coverageResponseSchema, ...errorResponses(409, 422) },
@@ -81,9 +81,9 @@ export const coveragesRoutes: FastifyPluginAsyncZod = async (app) => {
     {
       schema: {
         tags: [TAG],
-        summary: 'Excluir cobertura',
+        summary: 'Delete a coverage',
         description:
-          'Owner, admin e manager. Só se nenhum item de proposta ou apólice a contratou (409: inative em vez de excluir).',
+          'Owner, admin and manager. Only if no proposal or policy item has contracted it (409: deactivate instead).',
         params: idParamsSchema,
         response: { ...noContentResponse, ...errorResponses(409) },
       },

@@ -16,7 +16,7 @@ import { requestMeta } from '../../shared/http/request-meta.js';
 import { invitationParamsSchema, listInvitationsQuerySchema } from './users.schemas.js';
 import * as service from './invitations.service.js';
 
-const TAG = 'Membros e convites';
+const TAG = 'Members and invitations';
 
 const ipKey = (prefix: string) => (request: FastifyRequest) => `${prefix}:${request.ip}`;
 
@@ -26,8 +26,8 @@ export const invitationsRoutes: FastifyPluginAsyncZod = async (app) => {
     {
       schema: {
         tags: [TAG],
-        summary: 'Convites da corretora ativa',
-        description: '`expired` = pendente com validade vencida (pode ser reenviado).',
+        summary: 'Invitations of the active brokerage',
+        description: '`expired` = pending with an expired validity (can be resent).',
         querystring: listInvitationsQuerySchema,
         response: { 200: pageResponseSchema(invitationResponseSchema) },
       },
@@ -40,9 +40,9 @@ export const invitationsRoutes: FastifyPluginAsyncZod = async (app) => {
     {
       schema: {
         tags: [TAG],
-        summary: 'Convidar alguém para a corretora',
+        summary: 'Invite someone to the brokerage',
         description:
-          'Owner convida qualquer papel exceto owner; admin convida manager, staff, agent e producer. `agent` e `producer` exigem `partnerId`: cadastro de agente ou produtor (do tipo do papel), ativo e sem usuário. Validade de 7 dias.',
+          'Owner invites any role except owner; admin invites manager, staff, agent and producer. `agent` and `producer` require `partnerId`: an agent or producer record (matching the role), active and without a user. Valid for 7 days.',
         body: createInvitationBodySchema,
         response: { 201: invitationResponseSchema },
       },
@@ -58,8 +58,8 @@ export const invitationsRoutes: FastifyPluginAsyncZod = async (app) => {
     {
       schema: {
         tags: [TAG],
-        summary: 'Reenviar um convite',
-        description: 'Renova a validade (7 dias) e enfileira um novo e-mail.',
+        summary: 'Resend an invitation',
+        description: 'Renews the validity (7 days) and queues a new email.',
         params: invitationParamsSchema,
         response: { 202: enqueuedResponseSchema },
       },
@@ -75,7 +75,7 @@ export const invitationsRoutes: FastifyPluginAsyncZod = async (app) => {
     {
       schema: {
         tags: [TAG],
-        summary: 'Cancelar um convite',
+        summary: 'Cancel an invitation',
         params: invitationParamsSchema,
       },
     },
@@ -94,8 +94,9 @@ export const invitationsRoutes: FastifyPluginAsyncZod = async (app) => {
       },
       schema: {
         tags: [TAG],
-        summary: 'Dados públicos do convite',
-        description: 'Para a página de aceite: e-mail mascarado e se o convidado já tem conta.',
+        summary: 'Public invitation data',
+        description:
+          'For the accept page: masked email and whether the invitee already has an account.',
         params: invitationParamsSchema,
         response: { 200: invitationPublicResponseSchema },
       },
@@ -113,9 +114,9 @@ export const invitationsRoutes: FastifyPluginAsyncZod = async (app) => {
       },
       schema: {
         tags: [TAG],
-        summary: 'Aceitar convite criando a conta',
+        summary: 'Accept an invitation by creating the account',
         description:
-          'Cria o usuário (e-mail já verificado), a associação e os vínculos numa transação. E-mail que já tem conta → 409 (use `accept-existing` depois do login).',
+          'Creates the user (email already verified), the membership and the links in a transaction. An email that already has an account → 409 (use `accept-existing` after signing in).',
         params: invitationParamsSchema,
         body: acceptInvitationBodySchema,
         response: { 201: messageResponseSchema },
@@ -136,9 +137,9 @@ export const invitationsRoutes: FastifyPluginAsyncZod = async (app) => {
       },
       schema: {
         tags: [TAG],
-        summary: 'Aceitar convite com a conta logada',
+        summary: 'Accept an invitation with the signed-in account',
         description:
-          'O e-mail da sessão deve ser o do convite (403). A corretora do convite vira a ativa da sessão.',
+          'The session email must match the invitation (403). The invitation brokerage becomes the active one of the session.',
         params: invitationParamsSchema,
         response: { 200: acceptExistingResponseSchema },
       },

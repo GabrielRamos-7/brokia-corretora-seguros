@@ -19,7 +19,7 @@ export interface ErrorBody {
   error: { code: ErrorCode; message: string; details: unknown };
 }
 
-const INTERNAL_MESSAGE = 'Erro interno. Tente novamente; se persistir, contate o suporte.';
+const INTERNAL_MESSAGE = 'Internal error. Try again; if it persists, contact support.';
 
 function send(
   reply: FastifyReply,
@@ -42,7 +42,7 @@ export function toAppError(error: unknown): AppError | null {
       const path = issue.instancePath.replace(/^\//, '').replace(/\//g, '.');
       return {
         path: [context, path].filter(Boolean).join('.'),
-        message: issue.message ?? 'Valor inválido.',
+        message: issue.message ?? 'Invalid value.',
       };
     });
     return new RequestValidationError(details);
@@ -50,7 +50,7 @@ export function toAppError(error: unknown): AppError | null {
 
   if (error instanceof Prisma.PrismaClientKnownRequestError) {
     if (error.code === 'P2002') {
-      return new AppError(409, 'CONFLICT', 'Já existe um registro com estes dados.');
+      return new AppError(409, 'CONFLICT', 'A record with this data already exists.');
     }
     if (error.code === 'P2025') return new NotFoundError();
     return null;
@@ -64,11 +64,11 @@ export function toAppError(error: unknown): AppError | null {
     if (status === 413) {
       return code.startsWith('FST_REQ_FILE') || code.startsWith('FST_FILES')
         ? new PayloadTooLargeError()
-        : new PayloadTooLargeError('Os dados enviados excedem o limite permitido.');
+        : new PayloadTooLargeError('The data sent exceeds the allowed limit.');
     }
     if (status === 415) {
       return code === 'FST_ERR_CTP_INVALID_MEDIA_TYPE'
-        ? new UnsupportedMediaTypeError('Tipo de conteúdo não suportado.')
+        ? new UnsupportedMediaTypeError('Unsupported content type.')
         : new UnsupportedMediaTypeError();
     }
     if (status === 429) return new RateLimitedError();
@@ -101,7 +101,5 @@ export function registerErrorHandler(app: FastifyInstance): void {
     replyWithError(request, reply, error),
   );
 
-  app.setNotFoundHandler((_request, reply) =>
-    send(reply, 404, 'NOT_FOUND', 'Rota não encontrada.'),
-  );
+  app.setNotFoundHandler((_request, reply) => send(reply, 404, 'NOT_FOUND', 'Route not found.'));
 }

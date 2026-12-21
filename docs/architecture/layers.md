@@ -92,17 +92,17 @@ português. Os serviços lançam as classes de `shared/errors/domain-errors.ts`;
 
 | Origem                                | Resposta                                                                            |
 | ------------------------------------- | ----------------------------------------------------------------------------------- |
-| Validação Zod da rota                 | `400 VALIDATION_ERROR` com `details: [{ path, message }]` (pt-BR)                   |
+| Validação Zod da rota                 | `400 VALIDATION_ERROR` com `details: [{ path, message }]` (inglês)                  |
 | Header `Host` fora de `ALLOWED_HOSTS` | `400 INVALID_HOST`                                                                  |
 | Prisma `P2002` (único violado)        | `409 CONFLICT`                                                                      |
 | Prisma `P2025` (registro inexistente) | `404 NOT_FOUND`                                                                     |
 | Rate limit                            | `429 RATE_LIMITED`                                                                  |
-| Rota inexistente                      | `404 NOT_FOUND` ("Rota não encontrada.")                                            |
+| Rota inexistente                      | `404 NOT_FOUND` ("Route not found.")                                                |
 | Qualquer outro erro                   | `500 INTERNAL_ERROR`, sem stack nem detalhe interno; o erro completo vai para o log |
 
 ## Ordem de inicialização (`core/app.ts`)
 
-1. Validação e serialização Zod (`fastify-type-provider-zod`) e mensagens do Zod em pt-BR.
+1. Validação e serialização Zod (`fastify-type-provider-zod`) e mensagens do Zod em inglês (`z.locales.en()`); o web traduz (ver [Erros e idioma](/api/errors)).
 2. Error handler e handler de rota inexistente.
 3. Hooks `onRequest`: contexto de log (AsyncLocalStorage) → `X-Request-Id` → validação de `Host`.
 4. Segurança: helmet (CSP `default-src 'none'`), CORS com curingas e rate limit (Redis, 300/min,

@@ -30,9 +30,9 @@ import {
 } from '../../shared/http/pagination.js';
 import * as repo from './clients.repository.js';
 
-const NOT_FOUND = 'Cliente não encontrado.';
-const DOCUMENT_TAKEN = 'Já existe um cliente com este CPF/CNPJ nesta corretora.';
-const HAS_LINKS = 'Cliente possui vínculos; inative-o em vez de excluir.';
+const NOT_FOUND = 'Client not found.';
+const DOCUMENT_TAKEN = 'A client with this CPF/CNPJ already exists in this brokerage.';
+const HAS_LINKS = 'The client has linked records; deactivate it instead of deleting.';
 
 function toListItem(row: repo.ClientListRow): ClientListItem {
   return {
@@ -102,23 +102,23 @@ export async function resolveResponsibleProducer(
 ): Promise<string | null | undefined> {
   if (ctx.role === 'producer') {
     if (!ctx.producerId) {
-      throw new ForbiddenError('Seu usuário não está vinculado a um cadastro de produtor.');
+      throw new ForbiddenError('Your user is not linked to a producer record.');
     }
     return current === undefined || requested !== undefined ? ctx.producerId : undefined;
   }
 
   const isAgent = ctx.role === 'agent';
   if (isAgent && !ctx.agentId) {
-    throw new ForbiddenError('Seu usuário não está vinculado a um cadastro de agente.');
+    throw new ForbiddenError('Your user is not linked to an agent record.');
   }
   if (requested === undefined) {
     if (isAgent && current === undefined) {
-      throw new ValidationError('Informe o produtor responsável pelo cliente.');
+      throw new ValidationError('Provide the producer responsible for the client.');
     }
     return undefined;
   }
   if (requested === null) {
-    if (isAgent) throw new ValidationError('Informe o produtor responsável pelo cliente.');
+    if (isAgent) throw new ValidationError('Provide the producer responsible for the client.');
     return null;
   }
   // Mantido como está: não revalida um produtor que ficou inativo depois.
@@ -126,10 +126,10 @@ export async function resolveResponsibleProducer(
 
   const producer = await repo.findProducer(db, requested);
   if (!producer || producer.status !== 'ACTIVE') {
-    throw new ValidationError('Produtor inválido ou inativo.');
+    throw new ValidationError('Invalid or inactive producer.');
   }
   if (isAgent && producer.parentId !== ctx.agentId) {
-    throw new ValidationError('Escolha um dos seus produtores ativos.');
+    throw new ValidationError('Choose one of your active producers.');
   }
   return requested;
 }

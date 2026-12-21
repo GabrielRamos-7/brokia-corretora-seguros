@@ -24,9 +24,9 @@ import {
 } from '../../shared/http/pagination.js';
 import * as repo from './coverages.repository.js';
 
-const NOT_FOUND = 'Cobertura não encontrada.';
-const CODE_TAKEN = 'Já existe uma cobertura com este código neste ramo.';
-const IN_USE = 'Registro em uso; inative-o em vez de excluir.';
+const NOT_FOUND = 'Coverage not found.';
+const CODE_TAKEN = 'A coverage with this code already exists in this line.';
+const IN_USE = 'Record in use; deactivate it instead of deleting.';
 
 function toResponse(row: repo.CoverageRow): CoverageResponse {
   const { lineId: _lineId, ...rest } = row;
@@ -48,7 +48,7 @@ async function assertSingleBasic(db: TenantClient, lineId: string, excludeId?: s
   const basic = await repo.findBasic(db, lineId, excludeId);
   if (basic) {
     throw new ValidationError(
-      `O ramo já tem a cobertura básica "${basic.name}". Desmarque-a antes de marcar outra.`,
+      `The line already has the basic coverage "${basic.name}". Unmark it before marking another.`,
     );
   }
 }
@@ -81,7 +81,7 @@ export async function create(
   assertCan(ctx, 'insurer', 'create');
   try {
     return await getTenantPrisma(ctx).$transaction(async (tx) => {
-      if (!(await repo.findLine(tx, input.lineId))) throw new ValidationError('Ramo inválido.');
+      if (!(await repo.findLine(tx, input.lineId))) throw new ValidationError('Invalid line.');
       if (await repo.findByCode(tx, input.lineId, input.code)) throw new ConflictError(CODE_TAKEN);
       if (input.isBasic) await assertSingleBasic(tx, input.lineId);
 

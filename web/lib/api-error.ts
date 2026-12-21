@@ -1,4 +1,6 @@
 // Erro da API no formato único `{ error: { code, message, details } }` (PRD, seção 5.5).
+// A API responde em inglês; `toApiError` traduz a mensagem para pt-BR (lib/api-messages.ts).
+import { translateApiMessage } from './api-messages';
 
 export interface ApiFieldIssue {
   path: string;
@@ -31,7 +33,8 @@ export class ApiError extends Error {
       )
       .map((d) => ({
         path: d.path.replace(/^(body|query|params)\.?/, ''),
-        message: typeof d.message === 'string' ? d.message : 'Valor inválido.',
+        message:
+          (typeof d.message === 'string' && translateApiMessage(d.message)) || 'Valor inválido.',
       }));
   }
 }
@@ -58,7 +61,13 @@ export async function toApiError(response: Response): Promise<ApiError> {
       : typeof (payload as { message?: unknown })?.message === 'string'
         ? (payload as { message: string }).message
         : GENERIC_ERROR_MESSAGE;
-  return new ApiError(response.status, code, message, envelope?.details ?? null);
+  // A API responde em inglês; o usuário vê a tradução. Texto desconhecido vira a mensagem genérica.
+  return new ApiError(
+    response.status,
+    code,
+    translateApiMessage(message) ?? GENERIC_ERROR_MESSAGE,
+    envelope?.details ?? null,
+  );
 }
 
 /** Mensagem exibível de qualquer erro. */

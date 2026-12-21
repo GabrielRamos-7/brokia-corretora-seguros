@@ -35,7 +35,7 @@ import * as repo from './members.repository.js';
 
 type Tx = Prisma.TransactionClient;
 
-const MEMBER_NOT_FOUND = 'Membro não encontrado.';
+const MEMBER_NOT_FOUND = 'Member not found.';
 
 function toMemberResponse(row: repo.MemberRow, partnerId: string | null): MemberResponse {
   return {
@@ -94,18 +94,18 @@ export async function assertPartnerAvailable(
   const partner = await repo.findPartner(tx, brokerageId, input.partnerId);
   if (!partner || partner.status !== 'ACTIVE') {
     throw new ValidationError(
-      kind === 'AGENT' ? 'Agente inválido ou inativo.' : 'Produtor inválido ou inativo.',
+      kind === 'AGENT' ? 'Invalid or inactive agent.' : 'Invalid or inactive producer.',
     );
   }
   if (partner.kind !== kind) {
     throw new ValidationError(
       kind === 'AGENT'
-        ? 'Para o papel Agente, informe um cadastro de agente.'
-        : 'Para o papel Produtor, informe um cadastro de produtor.',
+        ? 'For the Agent role, provide an agent record.'
+        : 'For the Producer role, provide a producer record.',
     );
   }
   if (partner.userId && partner.userId !== input.userId) {
-    throw new ConflictError('Este cadastro já está vinculado a outro usuário.');
+    throw new ConflictError('This record is already linked to another user.');
   }
 }
 
@@ -119,7 +119,7 @@ export async function linkPortfolio(
   if (!partnerKindFor(input.role) || !input.partnerId) return;
   await assertPartnerAvailable(tx, brokerageId, { ...input, userId });
   if (!(await repo.linkPartner(tx, brokerageId, input.partnerId, userId))) {
-    throw new ConflictError('Este cadastro já está vinculado a outro usuário.');
+    throw new ConflictError('This record is already linked to another user.');
   }
 }
 
@@ -136,15 +136,13 @@ export async function updateRole(
     const target = await repo.findMember(tx, ctx.brokerageId, memberId);
     if (!target) throw new NotFoundError(MEMBER_NOT_FOUND);
     if (target.userId === ctx.userId) {
-      throw new ValidationError('Você não pode alterar o próprio papel.');
+      throw new ValidationError('You cannot change your own role.');
     }
     if (target.role === 'owner') {
-      throw new ValidationError(
-        'O papel do proprietário só muda pela transferência de titularidade.',
-      );
+      throw new ValidationError('The owner role can only change through an ownership transfer.');
     }
     if (!canManageMember(ctx.role, target.role)) {
-      throw new ForbiddenError('Seu papel não permite alterar este membro.');
+      throw new ForbiddenError('Your role does not allow changing this member.');
     }
     assertCanAssignRole(ctx, input.role);
 
@@ -184,7 +182,7 @@ export async function transferOwnership(
     const target = await repo.findMember(tx, ctx.brokerageId, input.memberId);
     if (!target) throw new NotFoundError(MEMBER_NOT_FOUND);
     if (target.id === current.id) {
-      throw new ValidationError('Você já é o proprietário desta corretora.');
+      throw new ValidationError('You are already the owner of this brokerage.');
     }
 
     // O novo dono deixa de ser agente/produtor: o escopo de carteira não se aplica ao owner.
@@ -211,15 +209,13 @@ export async function remove(ctx: RequestContext, memberId: string): Promise<voi
     const target = await repo.findMember(tx, ctx.brokerageId, memberId);
     if (!target) throw new NotFoundError(MEMBER_NOT_FOUND);
     if (target.role === 'owner') {
-      throw new ValidationError(
-        'O proprietário não pode ser removido. Transfira a titularidade antes.',
-      );
+      throw new ValidationError('The owner cannot be removed. Transfer ownership first.');
     }
     if (target.userId === ctx.userId) {
-      throw new ValidationError('Você não pode remover a si mesmo.');
+      throw new ValidationError('You cannot remove yourself.');
     }
     if (!canManageMember(ctx.role, target.role)) {
-      throw new ForbiddenError('Seu papel não permite remover este membro.');
+      throw new ForbiddenError('Your role does not allow removing this member.');
     }
 
     const partnerId =

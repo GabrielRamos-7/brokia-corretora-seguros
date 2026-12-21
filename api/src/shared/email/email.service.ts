@@ -13,10 +13,10 @@ const emailSchema = z.email();
  */
 export async function enqueueEmail(payload: EmailSendPayload): Promise<string> {
   if (!emailSchema.safeParse(payload.to).success) {
-    throw new Error(`Destinatário de e-mail inválido para o template ${payload.template}.`);
+    throw new Error(`Invalid email recipient for the ${payload.template} template.`);
   }
   if (!payload.idempotencyKey || payload.idempotencyKey.length > 200) {
-    throw new Error('idempotencyKey obrigatória, com até 200 caracteres.');
+    throw new Error('idempotencyKey is required and up to 200 characters.');
   }
   return enqueue('email.send', payload, { jobId: buildJobId('email', payload.idempotencyKey) });
 }

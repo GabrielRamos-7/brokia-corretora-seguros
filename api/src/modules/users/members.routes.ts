@@ -10,7 +10,7 @@ import { pageResponseSchema } from '../../shared/http/pagination.js';
 import { listMembersQuerySchema } from './users.schemas.js';
 import * as service from './members.service.js';
 
-const TAG = 'Membros e convites';
+const TAG = 'Members and invitations';
 
 export const membersRoutes: FastifyPluginAsyncZod = async (app) => {
   app.get(
@@ -18,8 +18,8 @@ export const membersRoutes: FastifyPluginAsyncZod = async (app) => {
     {
       schema: {
         tags: [TAG],
-        summary: 'Membros da corretora ativa',
-        description: 'Owner, admin e manager. `q` busca por nome ou e-mail.',
+        summary: 'Members of the active brokerage',
+        description: 'Owner, admin and manager. `q` searches by name or email.',
         querystring: listMembersQuerySchema,
         response: { 200: pageResponseSchema(memberResponseSchema) },
       },
@@ -32,9 +32,9 @@ export const membersRoutes: FastifyPluginAsyncZod = async (app) => {
     {
       schema: {
         tags: [TAG],
-        summary: 'Alterar o papel de um membro',
+        summary: 'Change a member role',
         description:
-          'Owner altera qualquer membro exceto a si mesmo; admin só altera e atribui manager, staff, agent e producer. `agent` e `producer` exigem `partnerId` (cadastro de agente ou produtor, do tipo do papel); sair desses papéis desfaz o vínculo.',
+          'Owner changes any member except themselves; admin only changes and assigns manager, staff, agent and producer. `agent` and `producer` require `partnerId` (an agent or producer record matching the role); leaving those roles removes the link.',
         params: memberParamsSchema,
         body: updateMemberBodySchema,
         response: { 200: memberResponseSchema },
@@ -48,8 +48,9 @@ export const membersRoutes: FastifyPluginAsyncZod = async (app) => {
     {
       schema: {
         tags: [TAG],
-        summary: 'Transferir a titularidade',
-        description: 'Só o owner: o membro escolhido vira owner e o atual vira admin.',
+        summary: 'Transfer ownership',
+        description:
+          'Owner only: the chosen member becomes owner and the current owner becomes admin.',
         body: transferOwnershipBodySchema,
         response: { 200: memberResponseSchema },
       },
@@ -62,9 +63,9 @@ export const membersRoutes: FastifyPluginAsyncZod = async (app) => {
     {
       schema: {
         tags: [TAG],
-        summary: 'Remover um membro',
+        summary: 'Remove a member',
         description:
-          'O owner não pode ser removido (422). Desfaz o vínculo de agente/produtor e tira esta corretora das sessões ativas do usuário.',
+          'The owner cannot be removed (422). Removes the agent/producer link and clears this brokerage from the user active sessions.',
         params: memberParamsSchema,
       },
     },

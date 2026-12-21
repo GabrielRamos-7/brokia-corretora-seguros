@@ -70,7 +70,7 @@ export function sortQuerySchema<const F extends readonly [string, ...string[]]>(
       if (!field || !fields.includes(field) || (direction !== 'asc' && direction !== 'desc')) {
         ctx.addIssue({
           code: 'custom',
-          message: `Ordenação inválida. Use campo:asc ou campo:desc, com campo entre: ${fields.join(', ')}.`,
+          message: `Invalid sort. Use field:asc or field:desc, with field one of: ${fields.join(', ')}.`,
         });
         return z.NEVER;
       }

@@ -36,4 +36,21 @@ export const queryKeys = {
   notificationsAll: ['notifications'] as const,
   unreadCount: ['notifications-unread-count'] as const,
   invitationPublic: (id: string) => ['invitation-public', id] as const,
+  brokerage: ['brokerage-current'] as const,
 };
+
+/**
+ * Recursos de cadastro (PRD, seção 12.1): listas em `['<recurso>', params]` e detalhes em
+ * `['<recurso>', 'detail', id]`. Invalidar `['<recurso>']` atualiza as duas.
+ */
+export const RESOURCES = {
+  clients: 'clients',
+  coveredItems: 'covered-items',
+  insurers: 'insurers',
+  lines: 'lines',
+  coverages: 'coverages',
+  partners: 'partners',
+  members: 'members',
+  invitations: 'invitations',
+} as const;
+export type ResourceName = (typeof RESOURCES)[keyof typeof RESOURCES];

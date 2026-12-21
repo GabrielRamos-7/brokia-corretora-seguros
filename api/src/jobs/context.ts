@@ -6,7 +6,7 @@ import { AppError } from '../shared/errors/domain-errors.js';
 
 /** Contexto de sistema para jobs periódicos e seed, sempre escopado a uma corretora. */
 export function systemContext(brokerageId: string, jobId: string): RequestContext {
-  if (!brokerageId) throw new UnrecoverableError('Job sem brokerageId.');
+  if (!brokerageId) throw new UnrecoverableError('Job has no brokerageId.');
   return {
     requestId: `job:${jobId}`,
     actor: 'system',
@@ -30,7 +30,7 @@ export async function buildJobContext(
   data: { brokerageId: string | null; userId: string | null },
   jobId: string,
 ): Promise<RequestContext> {
-  if (!data.brokerageId) throw new UnrecoverableError('Job sem brokerageId.');
+  if (!data.brokerageId) throw new UnrecoverableError('Job has no brokerageId.');
   if (data.userId === null) return systemContext(data.brokerageId, jobId);
   try {
     return await resolveUserContext({
@@ -40,7 +40,7 @@ export async function buildJobContext(
     });
   } catch (error) {
     if (error instanceof AppError) {
-      throw new UnrecoverableError(`Usuário sem acesso para executar o job: ${error.message}`);
+      throw new UnrecoverableError(`User has no access to run the job: ${error.message}`);
     }
     throw error;
   }

@@ -46,12 +46,12 @@ function assertAllowed(method: string, path: string): void {
   if (path === '/sign-up/email') {
     throw new RequestValidationError(
       null,
-      'Cadastro público desabilitado. Crie sua conta pelo cadastro da corretora ou por um convite.',
+      'Public sign-up is disabled. Create your account through brokerage registration or an invitation.',
     );
   }
-  if (IMPERSONATION.test(path)) throw new ForbiddenError('Impersonação desabilitada.');
+  if (IMPERSONATION.test(path)) throw new ForbiddenError('Impersonation is disabled.');
   const allowed = AUTH_ALLOWLIST.some((e) => e.method === method && e.pattern.test(path));
-  if (!allowed) throw new NotFoundError('Rota não encontrada.');
+  if (!allowed) throw new NotFoundError('Route not found.');
 }
 
 /** Headers do Node → Headers da Web API, com o IP do cliente definido pela API. */
@@ -151,7 +151,7 @@ export async function registerAuth(app: FastifyInstance): Promise<void> {
       try {
         done(null, JSON.parse(text));
       } catch {
-        done(new RequestValidationError(null, 'JSON inválido.'), undefined);
+        done(new RequestValidationError(null, 'Invalid JSON.'), undefined);
       }
     });
 

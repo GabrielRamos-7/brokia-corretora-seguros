@@ -32,12 +32,12 @@ import {
 import { D, toApi } from '../../shared/money/money.js';
 import * as repo from './partners.repository.js';
 
-const NOT_FOUND = 'Agente ou produtor não encontrado.';
-const DOCUMENT_TAKEN = 'Já existe um agente ou produtor com este CPF/CNPJ nesta corretora.';
-const USER_TAKEN = 'Este usuário já está vinculado a outro cadastro.';
+const NOT_FOUND = 'Agent or producer not found.';
+const DOCUMENT_TAKEN = 'An agent or producer with this CPF/CNPJ already exists in this brokerage.';
+const USER_TAKEN = 'This user is already linked to another record.';
 const SHARE_LIMIT =
-  'A soma dos repasses do agente e do produtor não pode ultrapassar 100% da comissão.';
-const INVALID_AGENT = 'Agente inválido ou inativo.';
+  'The agent and producer payout shares cannot add up to more than 100% of the commission.';
+const INVALID_AGENT = 'Invalid or inactive agent.';
 
 type UserInfo = { id: string; name: string; email: string };
 
@@ -86,7 +86,7 @@ function documentFor(type: PersonType, value: string | null | undefined) {
     throw new RequestValidationError([
       {
         path: 'body.document',
-        message: type === 'INDIVIDUAL' ? 'CPF inválido.' : 'CNPJ inválido.',
+        message: type === 'INDIVIDUAL' ? 'Invalid CPF.' : 'Invalid CNPJ.',
       },
     ]);
   }
@@ -95,10 +95,10 @@ function documentFor(type: PersonType, value: string | null | undefined) {
 
 function assertKindRules(kind: PartnerKind, type: PersonType, parentId: string | null) {
   if (kind === 'PRODUCER' && type !== 'INDIVIDUAL') {
-    throw new ValidationError('Produtor é sempre pessoa física, com CPF.');
+    throw new ValidationError('A producer is always an individual, with a CPF.');
   }
   if (kind === 'AGENT' && parentId) {
-    throw new ValidationError('Só produtores podem estar ligados a um agente.');
+    throw new ValidationError('Only producers can be linked to an agent.');
   }
 }
 
@@ -142,14 +142,14 @@ async function assertUserLinkable(
   userId: string,
 ) {
   if (partner.status !== 'ACTIVE') {
-    throw new ValidationError('Ative o cadastro antes de vincular um usuário.');
+    throw new ValidationError('Activate the record before linking a user.');
   }
   // PLATFORM-SCOPE: associação do usuário a esta corretora (filtro explícito)
   const member = await repo.findMemberRole(basePrisma, ctx.brokerageId, userId);
   const expected = partner.kind === 'AGENT' ? 'agent' : 'producer';
   if (!member || member.role !== expected) {
     throw new ValidationError(
-      `O usuário precisa ser membro da corretora com o papel ${expected === 'agent' ? 'Agente' : 'Produtor'}.`,
+      `The user must be a brokerage member with the ${expected === 'agent' ? 'Agent' : 'Producer'} role.`,
     );
   }
   if (await repo.findByUser(db, userId, partner.id)) throw new ConflictError(USER_TAKEN);
@@ -264,7 +264,7 @@ export async function update(
       } else if (input.type && input.type !== before.type && before.document) {
         if (!normalizeDocument(type, before.document)) {
           throw new ValidationError(
-            'O documento atual não corresponde ao novo tipo de pessoa. Informe o novo documento.',
+            'The current document does not match the new person type. Provide the new document.',
           );
         }
       }
@@ -330,14 +330,14 @@ export async function remove(ctx: RequestContext, id: string): Promise<void> {
     const counts = await repo.usage(tx, id);
     if (counts && counts.children > 0) {
       throw new ConflictError(
-        'Agente com produtores vinculados; mova ou exclua os produtores, ou inative o agente.',
+        'The agent has linked producers; move or delete the producers, or deactivate the agent.',
       );
     }
     const { children: _children, ...links } = counts ?? { children: 0 };
     void _children;
     if (Object.values(links).some((count) => count > 0)) {
       throw new ConflictError(
-        'Cadastro possui clientes, propostas, apólices, negociações ou repasses; inative-o em vez de excluir.',
+        'The record has clients, proposals, policies, deals or payouts; deactivate it instead of deleting.',
       );
     }
     await repo.deletePartner(tx, id);

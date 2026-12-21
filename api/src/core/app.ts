@@ -37,8 +37,8 @@ import { basePrisma } from '../shared/db/base-prisma.js';
 import { closeQueues } from '../shared/queues/queues.js';
 import { closeRedisConnections } from '../shared/redis/redis.js';
 
-// Mensagens de validação do Zod em português (API e web).
-z.config(z.locales.ptBR());
+// Mensagens de validação do Zod em inglês: a API responde em inglês e o web traduz para o usuário.
+z.config(z.locales.en());
 
 export const BODY_LIMIT_BYTES = 1024 * 1024; // 1 MB
 

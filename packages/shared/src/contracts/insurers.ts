@@ -16,7 +16,7 @@ const insurerNameSchema = z.string().trim().min(2).max(120);
 /** Comissão padrão da seguradora: de 0,01 a 100. */
 export const commissionRatePercentSchema = percentSchema(
   0.01,
-  'A comissão padrão deve estar entre 0,01% e 100%.',
+  'The default commission must be between 0.01% and 100%.',
 );
 
 const optionalWebsite = z
@@ -27,7 +27,7 @@ const optionalWebsite = z
   .optional()
   .transform((value) => (value === '' ? null : value))
   .refine((value) => value == null || /^https?:\/\/\S+\.\S+$/i.test(value), {
-    message: 'Informe o site com http:// ou https://.',
+    message: 'Provide the website with http:// or https://.',
   });
 
 const insurerFields = {
@@ -53,7 +53,7 @@ export const insurerUpdateBodySchema = z
     status: recordStatusSchema.optional(),
   })
   .strict()
-  .refine(hasSomeField, { message: 'Informe ao menos um campo para alterar.' });
+  .refine(hasSomeField, { message: 'Provide at least one field to change.' });
 export type InsurerUpdateBody = z.infer<typeof insurerUpdateBodySchema>;
 
 export const INSURER_SORT_FIELDS = ['createdAt', 'name'] as const;

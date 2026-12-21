@@ -59,7 +59,7 @@ type Args = Record<string, unknown> & {
 
 function assertSameTenant(value: unknown, brokerageId: string) {
   if (value !== undefined && value !== brokerageId) {
-    throw new Error('brokerageId divergente do contexto.');
+    throw new Error('brokerageId differs from the context.');
   }
 }
 
@@ -70,7 +70,7 @@ function createTenantClient(brokerageId: string) {
       $allModels: {
         async $allOperations({ model, operation, args, query }) {
           if (!TENANT_MODELS.has(model as Prisma.ModelName)) {
-            throw new Error(`Model ${model} não pode ser acessado pelo cliente com tenant.`);
+            throw new Error(`Model ${model} cannot be accessed by the tenant client.`);
           }
           const a = (args ?? {}) as Args;
 
@@ -78,10 +78,10 @@ function createTenantClient(brokerageId: string) {
             (operation === 'update' || operation === 'updateMany' || operation === 'upsert') &&
             hasBrokerageIdChange(operation === 'upsert' ? a['update'] : a.data)
           ) {
-            throw new Error('Alterar brokerageId é proibido.');
+            throw new Error('Changing brokerageId is forbidden.');
           }
           if (operation === 'updateManyAndReturn' && hasBrokerageIdChange(a.data)) {
-            throw new Error('Alterar brokerageId é proibido.');
+            throw new Error('Changing brokerageId is forbidden.');
           }
           if (WHERE_OPS.has(operation)) {
             a.where = { ...(a.where ?? {}), brokerageId };

@@ -20,7 +20,7 @@ export const sumMoney = (values: DecimalValue[]): Decimal =>
 
 /** Divide um total em n parcelas; o resto dos centavos vai para a 1ª parcela. */
 export function splitInstallments(total: DecimalValue, n: number): Decimal[] {
-  if (!Number.isInteger(n) || n < 1) throw new RangeError('Número de parcelas inválido.');
+  if (!Number.isInteger(n) || n < 1) throw new RangeError('Invalid number of installments.');
   const t = money(total);
   const base = t.div(n).toDecimalPlaces(2, D.ROUND_DOWN);
   const remainder = t.minus(base.mul(n));

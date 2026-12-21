@@ -35,7 +35,7 @@ const CONCURRENCY: Record<QueueName, number> = {
 type Handler = (job: Job, log: Logger) => Promise<unknown>;
 
 const notYetAvailable: Handler = async (job) => {
-  throw new UnrecoverableError(`Processamento de ${job.name} ainda não disponível nesta versão.`);
+  throw new UnrecoverableError(`Processing of ${job.name} is not available in this version yet.`);
 };
 
 const HANDLERS: Record<JobName, Handler> = {
@@ -65,7 +65,7 @@ function runJob(job: Job): Promise<unknown> {
       attempt: job.attemptsMade + 1,
     });
     const handler = HANDLERS[job.name as JobName];
-    if (!handler) throw new UnrecoverableError(`Job desconhecido: ${job.name}`);
+    if (!handler) throw new UnrecoverableError(`Unknown job: ${job.name}`);
     const startedAt = Date.now();
     log.info('job iniciado');
     const result = await handler(job, log);

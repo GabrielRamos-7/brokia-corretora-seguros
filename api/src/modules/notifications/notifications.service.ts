@@ -118,7 +118,7 @@ export async function markRead(ctx: RequestContext, id: string): Promise<Notific
   // Só o dono: notificação de outro usuário responde 404, como se não existisse.
   await repo.markRead(db, id, userId, new Date());
   const row = await repo.findOwned(db, id, userId);
-  if (!row) throw new NotFoundError('Notificação não encontrada.');
+  if (!row) throw new NotFoundError('Notification not found.');
   return toNotificationResponse(row);
 }
 
@@ -130,6 +130,6 @@ export async function markAllRead(ctx: RequestContext): Promise<{ updated: numbe
 
 function requireUser(ctx: RequestContext): string {
   // Contexto de sistema não tem caixa de notificações.
-  if (!ctx.userId) throw new NotFoundError('Notificação não encontrada.');
+  if (!ctx.userId) throw new NotFoundError('Notification not found.');
   return ctx.userId;
 }

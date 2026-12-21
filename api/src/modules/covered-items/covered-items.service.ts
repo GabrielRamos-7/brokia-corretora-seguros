@@ -28,8 +28,8 @@ import {
 import { findClientRef } from '../clients/clients.repository.js';
 import * as repo from './covered-items.repository.js';
 
-const NOT_FOUND = 'Item coberto não encontrado.';
-const IN_USE = 'Item coberto está em propostas ou apólices; inative-o em vez de excluir.';
+const NOT_FOUND = 'Covered item not found.';
+const IN_USE = 'The covered item is in proposals or policies; deactivate it instead of deleting.';
 
 function toResponse(row: repo.CoveredItemRow | repo.CoveredItemDetailRow): CoveredItemResponse {
   const base = {
@@ -93,7 +93,7 @@ export async function create(
   return getTenantPrisma(ctx).$transaction(async (tx) => {
     // Cliente fora do tenant ou do escopo de carteira: tratado como inexistente.
     const client = await findClientRef(tx, input.clientId, scope);
-    if (!client) throw new NotFoundError('Cliente não encontrado.');
+    if (!client) throw new NotFoundError('Client not found.');
 
     const created = await repo.createCoveredItem(tx, {
       clientId: client.id,

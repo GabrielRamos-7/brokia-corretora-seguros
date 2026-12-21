@@ -22,10 +22,10 @@ import {
 import { toApi } from '../../shared/money/money.js';
 import * as repo from './lines.repository.js';
 
-const NOT_FOUND = 'Ramo não encontrado.';
-const CODE_TAKEN = 'Já existe um ramo com este código nesta corretora.';
-const NAME_TAKEN = 'Já existe um ramo com este nome nesta corretora.';
-const IN_USE = 'Registro em uso; inative-o em vez de excluir.';
+const NOT_FOUND = 'Line not found.';
+const CODE_TAKEN = 'A line with this code already exists in this brokerage.';
+const NAME_TAKEN = 'A line with this name already exists in this brokerage.';
+const IN_USE = 'Record in use; deactivate it instead of deleting.';
 
 function toResponse(row: repo.LineRow): LineResponse {
   const { _count, iofRatePercent, ...rest } = row;

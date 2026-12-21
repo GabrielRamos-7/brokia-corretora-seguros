@@ -39,7 +39,7 @@ export const coveredItemUpdateBodySchema = z
   })
   .strict()
   .refine((body) => Object.values(body).some((value) => value !== undefined), {
-    message: 'Informe ao menos um campo para alterar.',
+    message: 'Provide at least one field to change.',
   });
 export type CoveredItemUpdateBody = z.infer<typeof coveredItemUpdateBodySchema>;
 

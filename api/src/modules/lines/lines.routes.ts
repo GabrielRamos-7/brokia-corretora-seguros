@@ -12,7 +12,7 @@ import { idParamsSchema } from '../../shared/http/params.js';
 import { listLinesQuerySchema } from './lines.schemas.js';
 import * as service from './lines.service.js';
 
-const TAG = 'Ramos e coberturas';
+const TAG = 'Lines and coverages';
 
 export const linesRoutes: FastifyPluginAsyncZod = async (app) => {
   app.get(
@@ -20,9 +20,9 @@ export const linesRoutes: FastifyPluginAsyncZod = async (app) => {
     {
       schema: {
         tags: [TAG],
-        summary: 'Listar ramos',
+        summary: 'List lines',
         description:
-          'Todos os papéis. `q` busca por nome ou código. Ordenação: `name` (padrão), `code` ou `createdAt`.',
+          'All roles. `q` searches by name or code. Sort: `name` (default), `code` or `createdAt`.',
         querystring: listLinesQuerySchema,
         response: { 200: pageResponseSchema(lineResponseSchema) },
       },
@@ -35,9 +35,9 @@ export const linesRoutes: FastifyPluginAsyncZod = async (app) => {
     {
       schema: {
         tags: [TAG],
-        summary: 'Cadastrar ramo',
+        summary: 'Create a line',
         description:
-          'Owner, admin e manager. Código (2 a 10 caracteres A-Z, 0-9 e _) e nome únicos na corretora (409). IOF entre 0% e 100%.',
+          'Owner, admin and manager. Code (2 to 10 characters A-Z, 0-9 and _) and name unique per brokerage (409). IOF between 0% and 100%.',
         body: lineCreateBodySchema,
         response: { 201: lineResponseSchema, ...errorResponses(409) },
       },
@@ -53,8 +53,8 @@ export const linesRoutes: FastifyPluginAsyncZod = async (app) => {
     {
       schema: {
         tags: [TAG],
-        summary: 'Detalhar ramo',
-        description: 'Com o catálogo de coberturas do ramo (a básica primeiro).',
+        summary: 'Get a line',
+        description: 'With the line coverage catalog (basic coverage first).',
         params: idParamsSchema,
         response: { 200: lineDetailResponseSchema },
       },
@@ -67,9 +67,9 @@ export const linesRoutes: FastifyPluginAsyncZod = async (app) => {
     {
       schema: {
         tags: [TAG],
-        summary: 'Editar ramo',
+        summary: 'Update a line',
         description:
-          'Owner, admin e manager. Inativo deixa de aparecer nos seletores de novas propostas, mas continua nos registros antigos.',
+          'Owner, admin and manager. An inactive record no longer appears in new-proposal selectors but stays in older records.',
         params: idParamsSchema,
         body: lineUpdateBodySchema,
         response: { 200: lineResponseSchema, ...errorResponses(409) },
@@ -83,9 +83,9 @@ export const linesRoutes: FastifyPluginAsyncZod = async (app) => {
     {
       schema: {
         tags: [TAG],
-        summary: 'Excluir ramo',
+        summary: 'Delete a line',
         description:
-          'Owner, admin e manager. Só sem propostas, apólices e negociações (409: inative em vez de excluir). Remove junto o catálogo de coberturas do ramo.',
+          'Owner, admin and manager. Only when there are no proposals, policies or deals (409: deactivate instead). Also removes the line coverage catalog.',
         params: idParamsSchema,
         response: { ...noContentResponse, ...errorResponses(409) },
       },

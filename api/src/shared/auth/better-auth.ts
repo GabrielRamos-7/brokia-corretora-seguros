@@ -221,7 +221,7 @@ export const auth = betterAuth({
       defaultRole: 'user',
       adminRoles: ['admin'],
       allowImpersonatingAdmins: false,
-      bannedUserMessage: 'Usuário bloqueado. Contate o suporte.',
+      bannedUserMessage: 'User is blocked. Contact support.',
     }),
     openAPI({ disableDefaultReference: true }),
   ],

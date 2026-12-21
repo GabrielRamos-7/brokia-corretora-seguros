@@ -36,14 +36,14 @@ const PLATE = /^[A-Z]{3}\d[A-Z0-9]\d{2}$/;
 /** Chassi (VIN): 17 caracteres, sem I, O e Q. */
 const CHASSIS = /^[A-HJ-NPR-Z0-9]{17}$/;
 
-const requiredText = (max: number) => z.string().trim().min(1, 'Campo obrigatório.').max(max);
+const requiredText = (max: number) => z.string().trim().min(1, 'Required field.').max(max);
 
 /** Ano de fabricação ou modelo: de 1900 até o ano seguinte ao atual. */
 const yearSchema = z.coerce
   .number()
   .int()
-  .min(1900, 'Ano inválido.')
-  .refine((year) => year <= new Date().getUTCFullYear() + 1, { message: 'Ano inválido.' });
+  .min(1900, 'Invalid year.')
+  .refine((year) => year <= new Date().getUTCFullYear() + 1, { message: 'Invalid year.' });
 
 const optionalYear = yearSchema.nullable().optional();
 const optionalDate = dateOnlySchema.nullable().optional();
@@ -52,15 +52,15 @@ const optionalMoney = moneyStringSchema.nullable().optional();
 const plateSchema = z
   .string()
   .transform(normalizePlate)
-  .refine((value) => PLATE.test(value), { message: 'Placa inválida.' });
+  .refine((value) => PLATE.test(value), { message: 'Invalid plate.' });
 const chassisSchema = z
   .string()
   .transform((value) => value.replace(/\s/g, '').toUpperCase())
-  .refine((value) => CHASSIS.test(value), { message: 'Chassi inválido.' });
+  .refine((value) => CHASSIS.test(value), { message: 'Invalid chassis number.' });
 const zipCodeSchema = z
   .string()
   .transform((value) => value.replace(/\D/g, ''))
-  .refine((value) => value.length === 8, { message: 'CEP inválido.' });
+  .refine((value) => value.length === 8, { message: 'Invalid zip code.' });
 
 /** Texto opcional vazio é descartado (fica ausente). */
 const blankToUndefined = (value: unknown) =>
@@ -79,18 +79,18 @@ export const vehicleDetailsSchema = z
       z
         .string()
         .trim()
-        .regex(/^\d{6}-\d$/, 'Código FIPE inválido.'),
+        .regex(/^\d{6}-\d$/, 'Invalid FIPE code.'),
     ),
     usage: z.enum(['PERSONAL', 'COMMERCIAL', 'APP_DRIVER']).nullable().optional(),
   })
   .strict()
   .refine((d) => Boolean(d.plate || d.chassis), {
-    message: 'Informe a placa ou o chassi.',
+    message: 'Provide the plate or the chassis number.',
     path: ['plate'],
   })
   .refine(
     (d) => d.manufactureYear == null || d.modelYear == null || d.modelYear >= d.manufactureYear,
-    { message: 'O ano do modelo não pode ser anterior ao de fabricação.', path: ['modelYear'] },
+    { message: 'The model year cannot be earlier than the manufacture year.', path: ['modelYear'] },
   );
 
 export const propertyDetailsSchema = z
@@ -106,7 +106,7 @@ export const propertyDetailsSchema = z
       .trim()
       .toUpperCase()
       .refine((value) => (UF_CODES as readonly string[]).includes(value), {
-        message: 'UF inválida.',
+        message: 'Invalid state (UF).',
       })
       .nullable()
       .optional(),
@@ -124,7 +124,7 @@ export const travelDetailsSchema = z
   })
   .strict()
   .refine((d) => !d.departureDate || !d.returnDate || d.returnDate >= d.departureDate, {
-    message: 'A volta não pode ser antes da ida.',
+    message: 'The return cannot be before the departure.',
     path: ['returnDate'],
   });
 

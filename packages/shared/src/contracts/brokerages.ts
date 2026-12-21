@@ -29,8 +29,8 @@ const brokerageProfileFields = {
   tradeName: optionalText(150),
   susepCode: optionalText(30),
   email: optionalEmailSchema,
-  phone: optionalDigits(10, 13, 'Telefone inválido.'),
-  zipCode: optionalDigits(8, 8, 'CEP inválido.'),
+  phone: optionalDigits(10, 13, 'Invalid phone number.'),
+  zipCode: optionalDigits(8, 8, 'Invalid zip code.'),
   street: optionalText(150),
   number: optionalText(20),
   complement: optionalText(100),
@@ -54,7 +54,7 @@ export const signupBodySchema = z
       })
       .strict(),
     plan: planCodeSchema,
-    acceptTerms: z.literal(true, { error: 'É preciso aceitar os termos de uso.' }),
+    acceptTerms: z.literal(true, { error: 'You must accept the terms of use.' }),
   })
   .strict();
 export type SignupBody = z.infer<typeof signupBodySchema>;
@@ -67,7 +67,7 @@ export const brokerageUpdateBodySchema = z
   })
   .strict()
   .refine((body) => Object.values(body).some((value) => value !== undefined), {
-    message: 'Informe ao menos um campo para alterar.',
+    message: 'Provide at least one field to change.',
   });
 export type BrokerageUpdateBody = z.infer<typeof brokerageUpdateBodySchema>;
 

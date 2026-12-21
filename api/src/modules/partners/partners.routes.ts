@@ -11,11 +11,11 @@ import { idParamsSchema } from '../../shared/http/params.js';
 import { listPartnersQuerySchema } from './partners.schemas.js';
 import * as service from './partners.service.js';
 
-const TAG = 'Agentes e produtores';
+const TAG = 'Agents and producers';
 const SCOPE =
-  'Owner, admin, manager e staff veem todos; agente vê a si mesmo e os produtores dele; produtor vê só a si mesmo (fora do escopo → 404).';
+  'Owner, admin, manager and staff see everyone; an agent sees themselves and their producers; a producer sees only themselves (outside the scope → 404).';
 const SHARE =
-  '`commissionSharePercent` é o percentual da comissão da corretora repassado ao parceiro; agente + produtor não podem passar de 100% (422). Mudar percentuais só vale para propostas criadas depois.';
+  '`commissionSharePercent` is the share of the brokerage commission paid to the partner; agent + producer cannot exceed 100% (422). Changing percentages only applies to proposals created afterwards.';
 
 export const partnersRoutes: FastifyPluginAsyncZod = async (app) => {
   app.get(
@@ -23,8 +23,8 @@ export const partnersRoutes: FastifyPluginAsyncZod = async (app) => {
     {
       schema: {
         tags: [TAG],
-        summary: 'Listar agentes e produtores',
-        description: `Filtre por \`kind\` (AGENT ou PRODUCER). \`q\` busca por nome, e-mail, SUSEP ou início do documento. Ordenação: \`name\` (padrão) ou \`createdAt\`. ${SCOPE}`,
+        summary: 'List agents and producers',
+        description: `Filter by \`kind\` (AGENT or PRODUCER). \`q\` searches by name, email, SUSEP or the start of the document. Sort: \`name\` (default) or \`createdAt\`. ${SCOPE}`,
         querystring: listPartnersQuerySchema,
         response: { 200: pageResponseSchema(partnerResponseSchema) },
       },
@@ -37,8 +37,8 @@ export const partnersRoutes: FastifyPluginAsyncZod = async (app) => {
     {
       schema: {
         tags: [TAG],
-        summary: 'Cadastrar agente ou produtor',
-        description: `Owner, admin e manager. \`kind\` obrigatório. \`parentId\` (agente ativo) só para produtor; produtor é sempre pessoa física. Documento opcional, CPF ou CNPJ conforme o tipo, único na corretora (409). ${SHARE}`,
+        summary: 'Create an agent or producer',
+        description: `Owner, admin and manager. \`kind\` is required. \`parentId\` (active agent) only for producers; a producer is always an individual. Optional document, CPF or CNPJ according to the type, unique per brokerage (409). ${SHARE}`,
         body: partnerCreateBodySchema,
         response: { 201: partnerResponseSchema, ...errorResponses(409, 422) },
       },
@@ -54,8 +54,8 @@ export const partnersRoutes: FastifyPluginAsyncZod = async (app) => {
     {
       schema: {
         tags: [TAG],
-        summary: 'Detalhar agente ou produtor',
-        description: `Agente traz a lista dos seus produtores. ${SCOPE}`,
+        summary: 'Get an agent or producer',
+        description: `An agent includes the list of their producers. ${SCOPE}`,
         params: idParamsSchema,
         response: { 200: partnerResponseSchema },
       },
@@ -68,8 +68,8 @@ export const partnersRoutes: FastifyPluginAsyncZod = async (app) => {
     {
       schema: {
         tags: [TAG],
-        summary: 'Editar agente ou produtor',
-        description: `Owner, admin e manager. \`kind\` não muda. \`userId\` vincula um membro da corretora com o papel correspondente e ainda sem vínculo (422/409); \`null\` desfaz o vínculo. Inativo não pode ser usado em novas propostas e o usuário vinculado perde o acesso à carteira. ${SHARE}`,
+        summary: 'Update an agent or producer',
+        description: `Owner, admin and manager. \`kind\` cannot change. \`userId\` links a brokerage member with the matching role and no link yet (422/409); \`null\` removes the link. An inactive partner cannot be used in new proposals and the linked user loses portfolio access. ${SHARE}`,
         params: idParamsSchema,
         body: partnerUpdateBodySchema,
         response: { 200: partnerResponseSchema, ...errorResponses(409, 422) },
@@ -83,9 +83,9 @@ export const partnersRoutes: FastifyPluginAsyncZod = async (app) => {
     {
       schema: {
         tags: [TAG],
-        summary: 'Excluir agente ou produtor',
+        summary: 'Delete an agent or producer',
         description:
-          'Owner, admin e manager. Só sem clientes, propostas, apólices, negociações e repasses; agente com produtores também não pode ser excluído (409).',
+          'Owner, admin and manager. Only when there are no clients, proposals, policies, deals or payouts; an agent with producers cannot be deleted either (409).',
         params: idParamsSchema,
         response: { ...noContentResponse, ...errorResponses(409) },
       },

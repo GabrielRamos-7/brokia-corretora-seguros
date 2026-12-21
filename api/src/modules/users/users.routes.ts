@@ -23,10 +23,10 @@ export const usersRoutes: FastifyPluginAsyncZod = async (app) => {
     {
       config: { access: 'session' },
       schema: {
-        tags: ['Usuários'],
-        summary: 'Usuário autenticado, corretora ativa e permissões',
+        tags: ['Users'],
+        summary: 'Authenticated user, active brokerage and permissions',
         description:
-          'Não exige corretora ativa. `permissions` serve só para a interface esconder ações; a API sempre decide.',
+          'Does not require an active brokerage. `permissions` is only for the UI to hide actions; the API always decides.',
         response: { 200: meResponseSchema },
       },
     },
@@ -38,9 +38,9 @@ export const usersRoutes: FastifyPluginAsyncZod = async (app) => {
     {
       config: { access: 'session' },
       schema: {
-        tags: ['Usuários'],
-        summary: 'Alterar o próprio nome',
-        description: 'Troca de senha pelo Better Auth (`POST /api/auth/change-password`).',
+        tags: ['Users'],
+        summary: 'Update your own name',
+        description: 'Password changes go through Better Auth (`POST /api/auth/change-password`).',
         body: updateMeBodySchema,
         response: { 200: userResponseSchema },
       },

@@ -33,7 +33,7 @@ export async function resolveUserContext(input: ResolveUserContextInput): Promis
     select: { id: true, role: true, banned: true, banExpires: true },
   });
   if (!user) throw new UnauthenticatedError();
-  if (isUserBanned(user)) throw new ForbiddenError('Usuário bloqueado.');
+  if (isUserBanned(user)) throw new ForbiddenError('User is blocked.');
 
   // PLATFORM-SCOPE: associação do usuário à corretora
   const member = await basePrisma.member.findUnique({

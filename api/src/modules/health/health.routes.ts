@@ -4,7 +4,7 @@ import { z } from 'zod';
 
 const healthResponseSchema = z.object({
   status: z.literal('ok'),
-  uptime: z.number().describe('Segundos desde o início do processo'),
+  uptime: z.number().describe('Seconds since the process started'),
 });
 
 export const healthRoutes: FastifyPluginAsyncZod = async (app) => {
@@ -14,9 +14,9 @@ export const healthRoutes: FastifyPluginAsyncZod = async (app) => {
       config: { rateLimit: false },
       logLevel: 'warn',
       schema: {
-        tags: ['Saúde'],
-        summary: 'Verificar se a API está no ar',
-        description: 'Não acessa o banco nem o Redis; responde enquanto o processo estiver vivo.',
+        tags: ['Health'],
+        summary: 'Check that the API is up',
+        description: 'Does not access the database or Redis; responds while the process is alive.',
         response: { 200: healthResponseSchema },
       },
     },

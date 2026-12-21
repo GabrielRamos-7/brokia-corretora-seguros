@@ -23,7 +23,7 @@ export async function processEmailSend(
 ): Promise<EmailSendResult> {
   const { template, to, data, idempotencyKey } = job.data;
   if (!isEmailTemplateName(template)) {
-    throw new UnrecoverableError(`Template de e-mail desconhecido: ${String(template)}`);
+    throw new UnrecoverableError(`Unknown email template: ${String(template)}`);
   }
 
   let rendered;
@@ -32,7 +32,7 @@ export async function processEmailSend(
   } catch (error) {
     // Dados inválidos para o template (ex.: URL malformada) não melhoram com nova tentativa.
     throw new UnrecoverableError(
-      `Falha ao montar o e-mail ${template}: ${(error as Error).message}`,
+      `Failed to build the ${template} email: ${(error as Error).message}`,
     );
   }
 
@@ -65,9 +65,9 @@ export async function processEmailSend(
   if (error) {
     const status = error.statusCode ?? 0;
     if (status >= 400 && status < 500 && status !== 429) {
-      throw new UnrecoverableError(`Resend rejeitou o e-mail: ${error.name} (${status})`);
+      throw new UnrecoverableError(`Resend rejected the email: ${error.name} (${status})`);
     }
-    throw new Error(`Falha temporária no Resend: ${error.name} (${status || 'sem status'})`);
+    throw new Error(`Temporary Resend failure: ${error.name} (${status || 'no status'})`);
   }
   log.info({ template, to: maskEmail(to), messageId: sent.id }, 'e-mail enviado');
   return { transport: 'resend', messageId: sent.id };

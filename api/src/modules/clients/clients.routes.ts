@@ -12,9 +12,9 @@ import { idParamsSchema } from '../../shared/http/params.js';
 import { listClientsQuerySchema } from './clients.schemas.js';
 import * as service from './clients.service.js';
 
-const TAG = 'Clientes';
+const TAG = 'Clients';
 const SCOPE =
-  'Agente vê os clientes dos produtores dele; produtor vê só os próprios. Cliente fora do escopo responde 404.';
+  'Agents see the clients of their producers; producers see only their own. A client outside the scope responds 404.';
 
 export const clientsRoutes: FastifyPluginAsyncZod = async (app) => {
   app.get(
@@ -22,8 +22,8 @@ export const clientsRoutes: FastifyPluginAsyncZod = async (app) => {
     {
       schema: {
         tags: [TAG],
-        summary: 'Listar clientes',
-        description: `Todos os papéis. \`q\` busca por nome, nome fantasia, e-mail ou início do CPF/CNPJ. Ordenação: \`createdAt\` ou \`name\`. ${SCOPE}`,
+        summary: 'List clients',
+        description: `All roles. \`q\` searches by name, trade name, email or the start of the CPF/CNPJ. Sort: \`createdAt\` or \`name\`. ${SCOPE}`,
         querystring: listClientsQuerySchema,
         response: { 200: pageResponseSchema(clientListItemSchema) },
       },
@@ -36,9 +36,9 @@ export const clientsRoutes: FastifyPluginAsyncZod = async (app) => {
     {
       schema: {
         tags: [TAG],
-        summary: 'Cadastrar cliente',
+        summary: 'Create a client',
         description:
-          'CPF para pessoa física, CNPJ (numérico ou alfanumérico) para jurídica, únicos na corretora (409). `birthDate` só vale para PF; `tradeName` e `stateRegistration` só para PJ (os do outro tipo são gravados vazios). Produtor responsável: o produtor logado é sempre o responsável; o agente deve escolher um dos seus produtores (422); os demais papéis escolhem um produtor ativo, se quiserem.',
+          'CPF for individuals, CNPJ (numeric or alphanumeric) for companies, unique per brokerage (409). `birthDate` only applies to individuals; `tradeName` and `stateRegistration` only to companies (the other type is stored empty). Responsible producer: a signed-in producer is always the responsible one; an agent must choose one of their own producers (422); other roles may choose an active producer.',
         body: clientCreateBodySchema,
         response: { 201: clientResponseSchema, ...errorResponses(409, 422) },
       },
@@ -54,8 +54,8 @@ export const clientsRoutes: FastifyPluginAsyncZod = async (app) => {
     {
       schema: {
         tags: [TAG],
-        summary: 'Detalhar cliente',
-        description: `Com contadores de vínculos e o resumo de IA (quando existir). ${SCOPE}`,
+        summary: 'Get a client',
+        description: `With link counters and the AI summary (when available). ${SCOPE}`,
         params: idParamsSchema,
         response: { 200: clientResponseSchema },
       },
@@ -68,9 +68,9 @@ export const clientsRoutes: FastifyPluginAsyncZod = async (app) => {
     {
       schema: {
         tags: [TAG],
-        summary: 'Editar cliente',
+        summary: 'Update a client',
         description:
-          '`type` e `document` não mudam. `status: INACTIVE` impede novas propostas e negociações. Troca de produtor segue as regras do cadastro (422).',
+          '`type` and `document` cannot change. `status: INACTIVE` blocks new proposals and deals. Changing the producer follows the registration rules (422).',
         params: idParamsSchema,
         body: clientUpdateBodySchema,
         response: { 200: clientResponseSchema, ...errorResponses(422) },
@@ -84,9 +84,9 @@ export const clientsRoutes: FastifyPluginAsyncZod = async (app) => {
     {
       schema: {
         tags: [TAG],
-        summary: 'Excluir cliente',
+        summary: 'Delete a client',
         description:
-          'Owner, admin e manager. Só sem itens cobertos, propostas, apólices, sinistros, negociações e anexos (409: inative em vez de excluir).',
+          'Owner, admin and manager. Only when there are no covered items, proposals, policies, claims, deals or attachments (409: deactivate instead).',
         params: idParamsSchema,
         response: { ...noContentResponse, ...errorResponses(409) },
       },

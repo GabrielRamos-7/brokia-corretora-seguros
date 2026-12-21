@@ -4,23 +4,23 @@
 import { z } from 'zod';
 
 export const ERROR_DESCRIPTIONS: Record<number, string> = {
-  400: 'Dados inválidos: corpo, parâmetros ou querystring fora do formato (`VALIDATION_ERROR`, com `details`).',
-  401: 'Sem sessão (`UNAUTHENTICATED`).',
-  403: 'Sem permissão, sem corretora ativa ou corretora suspensa (`FORBIDDEN`, `TENANT_REQUIRED`, `BROKERAGE_SUSPENDED`).',
-  404: 'Registro inexistente na corretora ou fora do escopo de carteira (`NOT_FOUND`).',
-  409: 'Conflito com dados existentes: duplicidade ou registro em uso (`CONFLICT`).',
-  410: 'Link expirado ou já utilizado (`GONE`).',
-  413: 'Arquivo maior que o limite (`PAYLOAD_TOO_LARGE`).',
-  415: 'Tipo de arquivo não permitido (`UNSUPPORTED_MEDIA_TYPE`).',
-  422: 'Regra de negócio violada (`BUSINESS_RULE_VIOLATION`), com mensagem específica.',
-  429: 'Muitas requisições (`RATE_LIMITED`).',
+  400: 'Invalid data: body, params or querystring in the wrong format (`VALIDATION_ERROR`, with `details`).',
+  401: 'No session (`UNAUTHENTICATED`).',
+  403: 'No permission, no active brokerage or suspended brokerage (`FORBIDDEN`, `TENANT_REQUIRED`, `BROKERAGE_SUSPENDED`).',
+  404: 'Record does not exist in the brokerage or is outside the portfolio scope (`NOT_FOUND`).',
+  409: 'Conflict with existing data: duplicate or record in use (`CONFLICT`).',
+  410: 'Link expired or already used (`GONE`).',
+  413: 'File larger than the limit (`PAYLOAD_TOO_LARGE`).',
+  415: 'File type not allowed (`UNSUPPORTED_MEDIA_TYPE`).',
+  422: 'Business rule violated (`BUSINESS_RULE_VIOLATION`), with a specific message.',
+  429: 'Too many requests (`RATE_LIMITED`).',
 };
 
 export const SUCCESS_DESCRIPTIONS: Record<number, string> = {
-  200: 'Sucesso.',
-  201: 'Criado.',
-  202: 'Aceito: processamento em segundo plano.',
-  204: 'Sem conteúdo.',
+  200: 'Success.',
+  201: 'Created.',
+  202: 'Accepted: processing in the background.',
+  204: 'No content.',
 };
 
 const errorBody = z.object({
@@ -36,7 +36,7 @@ export function errorResponses<const C extends readonly (keyof typeof ERROR_DESC
   ...codes: C
 ): Record<C[number], typeof errorBody> {
   return Object.fromEntries(
-    codes.map((code) => [code, errorBody.describe(ERROR_DESCRIPTIONS[code] ?? 'Erro.')]),
+    codes.map((code) => [code, errorBody.describe(ERROR_DESCRIPTIONS[code] ?? 'Error.')]),
   ) as Record<C[number], typeof errorBody>;
 }
 

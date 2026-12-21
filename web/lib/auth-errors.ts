@@ -1,6 +1,6 @@
-// Tradução dos códigos de erro do Better Auth (PRD, seção 5.5). A API já devolve mensagens em
-// pt-BR em /api/auth/*; este dicionário garante a mesma mensagem mesmo quando o erro nasce no
-// cliente (ex.: rede) ou chega sem tradução.
+// Tradução dos códigos de erro do Better Auth (PRD, seção 5.5). A API responde em inglês em
+// /api/auth/*; a interface mostra a mensagem pt-BR deste dicionário, escolhida pelo `code`, e
+// também cobre o erro que nasce no cliente (ex.: rede).
 import { GENERIC_ERROR_MESSAGE, NETWORK_ERROR_MESSAGE } from './api-error';
 
 const MESSAGES: Record<string, string> = {

@@ -9,7 +9,7 @@ sessão, sem corretora ou sem permissão, a operação falha.
 | Peça                   | Arquivo                                          | Papel                                                                    |
 | ---------------------- | ------------------------------------------------ | ------------------------------------------------------------------------ |
 | Better Auth            | `api/src/shared/auth/better-auth.ts`             | Login, sessão, verificação de e-mail, redefinição de senha, corretoras   |
-| Handler HTTP           | `api/src/core/plugins/auth.ts`                   | Monta `/api/auth/*` com allowlist, rate limits e mensagens em pt-BR      |
+| Handler HTTP           | `api/src/core/plugins/auth.ts`                   | Monta `/api/auth/*` com allowlist, rate limits e mensagens em inglês     |
 | Hook de contexto       | `api/src/core/hooks/auth-context.ts`             | `requireAuth`, `requireTenant`, `requireSuperadmin`; padrão de `/api/v1` |
 | Resolução do contexto  | `api/src/shared/context/resolve-user-context.ts` | Usuário, associação, status da corretora e vínculos (HTTP e jobs)        |
 | Permissões             | `packages/shared/src/auth/permissions.ts`        | Matriz papel × recurso × ação (fonte única)                              |
@@ -76,15 +76,15 @@ Só os endpoints abaixo chegam ao Better Auth; qualquer outro caminho em `/api/a
 | GET    | `/api/auth/organization/list`       | global             |
 
 Erros de `/api/auth/*` trazem o formato do Better Auth (`code`, `message`, lido pelo
-`better-auth/react`) e o envelope padrão da API (`error`), com a mesma mensagem em pt-BR:
+`better-auth/react`) e o envelope padrão da API (`error`), com a mesma mensagem, em inglês (o web traduz pelo `code`):
 
 ```json
 {
   "code": "INVALID_EMAIL_OR_PASSWORD",
-  "message": "E-mail ou senha inválidos.",
+  "message": "Invalid email or password.",
   "error": {
     "code": "INVALID_EMAIL_OR_PASSWORD",
-    "message": "E-mail ou senha inválidos.",
+    "message": "Invalid email or password.",
     "details": null
   }
 }

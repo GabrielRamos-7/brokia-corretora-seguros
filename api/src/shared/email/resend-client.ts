@@ -7,7 +7,7 @@ let client: Resend | undefined;
 /** Lança erro se a chave não estiver configurada; o processor trata como falha definitiva. */
 export function getResend(): Resend {
   if (!env.RESEND_API_KEY) {
-    throw new Error('RESEND_API_KEY não configurada (use EMAIL_TRANSPORT=log em desenvolvimento).');
+    throw new Error('RESEND_API_KEY is not set (use EMAIL_TRANSPORT=log in development).');
   }
   client ??= new Resend(env.RESEND_API_KEY);
   return client;

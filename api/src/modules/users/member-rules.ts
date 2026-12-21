@@ -23,7 +23,7 @@ export function canManageMember(actorRole: RequestContext['role'], targetRole: s
 
 export function assertCanAssignRole(ctx: RequestContext, role: AssignableRole): void {
   if (!canAssignRole(ctx.role, role)) {
-    throw new ForbiddenError('Seu papel não permite atribuir este papel.');
+    throw new ForbiddenError('Your role does not allow assigning this role.');
   }
 }
 
@@ -44,12 +44,12 @@ export function assertPortfolioLink(input: {
 }): void {
   const kind = partnerKindFor(input.role);
   if (kind === 'AGENT' && !input.partnerId) {
-    throw new ValidationError('Informe o agente vinculado a este usuário.');
+    throw new ValidationError('Provide the agent linked to this user.');
   }
   if (kind === 'PRODUCER' && !input.partnerId) {
-    throw new ValidationError('Informe o produtor vinculado a este usuário.');
+    throw new ValidationError('Provide the producer linked to this user.');
   }
   if (!kind && input.partnerId) {
-    throw new ValidationError('O vínculo de carteira só vale para os papéis Agente e Produtor.');
+    throw new ValidationError('The portfolio link only applies to the Agent and Producer roles.');
   }
 }

@@ -28,7 +28,7 @@ export const auditLogsFilterSchema = z
     to: dateOnlySchema.optional(),
   })
   .refine((q) => !q.from || !q.to || q.from <= q.to, {
-    message: 'A data inicial deve ser anterior ou igual à final.',
+    message: 'The start date must be on or before the end date.',
     path: ['from'],
   });
 export type AuditLogsFilter = z.infer<typeof auditLogsFilterSchema>;
