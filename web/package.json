@@ -3,19 +3,29 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
+    "icons": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/generate-icons.mjs",
+    "dev": "pnpm --filter @brokia/shared build && pnpm icons && next dev",
+    "build": "pnpm icons && next build",
     "start": "next start",
     "lint": "eslint",
-    "typecheck": "next typegen && tsc --noEmit"
+    "typecheck": "pnpm icons && next typegen && tsc --noEmit"
   },
   "dependencies": {
     "@brokia/shared": "workspace:*",
+    "@hookform/resolvers": "^7.0.24",
+    "@iconify/react": "^6.0.5",
+    "@tanstack/react-query": "^5.108.9",
+    "better-auth": "^1.7.31",
     "next": "16.5.3",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "react-hook-form": "^7.94.0",
+    "server-only": "^0.0.1",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@iconify-json/lucide": "^1.2.168",
+    "@iconify-json/solar": "^1.2.18",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^24.19.5",
     "@types/react": "^19",

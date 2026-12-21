@@ -33,6 +33,10 @@ const config = withMermaid(
           items: [{ text: 'Notificações', link: '/api/notifications' }],
         },
         {
+          text: 'Frontend',
+          items: [{ text: 'Design system', link: '/frontend/design-system' }],
+        },
+        {
           text: 'Sprints',
           items: [
             { text: 'Sprint 1 — Fundação do monorepo', link: '/sprints/01' },
@@ -40,6 +44,7 @@ const config = withMermaid(
             { text: 'Sprint 3 — Filas, worker, scheduler e e-mail', link: '/sprints/03' },
             { text: 'Sprint 4 — Autenticação e permissões', link: '/sprints/04' },
             { text: 'Sprint 5 — Onboarding, membros e notificações', link: '/sprints/05' },
+            { text: 'Sprint 6 — Fundação visual, autenticação e shell', link: '/sprints/06' },
           ],
         },
       ],

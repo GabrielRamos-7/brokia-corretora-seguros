@@ -39,3 +39,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# ícones gerados por scripts/generate-icons.mjs (pnpm icons)
+components/ui/icon-data.ts

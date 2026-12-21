@@ -1,27 +1,174 @@
 @import 'tailwindcss';
 @source not "../design-system";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+/*
+ * Tokens do design system Spectra (web/design-system/.../design-system.html), PRD seção 12.2.
+ * ÚNICO lugar com valores de cor, fonte, raio e sombra. A paleta padrão do Tailwind é desligada:
+ * só existem as cores abaixo. Componentes usam apenas classes do tema (bg-forest-50, rounded-card...).
+ */
+@theme {
+  --color-*: initial; /* desliga a paleta padrão: só existem as cores abaixo */
+  --color-white: #ffffff;
+  --color-black: #000000;
+  --color-transparent: transparent;
+  --color-current: currentColor;
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+  --color-forest-50: #f2f8f6;
+  --color-forest-100: #e1efe8;
+  --color-forest-200: #c3ddcf;
+  --color-forest-300: #96c3ad;
+  --color-forest-400: #62a386;
+  --color-forest-500: #3f8568;
+  --color-forest-600: #2f6a52;
+  --color-forest-700: #265543;
+  --color-forest-800: #224437;
+  --color-forest-900: #1d392f;
+  --color-forest-950: #0a1814;
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+  --color-emerald-50: #ecfdf5;
+  --color-emerald-100: #d1fae5;
+  --color-emerald-200: #a7f3d0;
+  --color-emerald-300: #6ee7b7;
+  --color-emerald-400: #34d399;
+  --color-emerald-500: #10b981;
+  --color-emerald-600: #059669;
+  --color-emerald-700: #047857;
+  --color-emerald-800: #065f46;
+  --color-emerald-900: #064e3b;
+  --color-emerald-950: #022c22;
+
+  /* Estados semânticos derivados (seção 18, D-04) — documentados no design system */
+  --color-danger-50: #fff1f2;
+  --color-danger-200: #fecdd3;
+  --color-danger-600: #e11d48;
+  --color-danger-700: #be123c;
+  --color-warning-50: #fffbeb;
+  --color-warning-200: #fde68a;
+  --color-warning-600: #d97706;
+  --color-warning-800: #92400e;
+
+  --font-display: var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-sans:
+    ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+    'Helvetica Neue', Arial, sans-serif;
+
+  --radius-card: 2.5rem;
+  --radius-panel: 2rem;
+  --radius-tile: 1.5rem;
+
+  --shadow-cta: 0 10px 15px -3px rgb(16 185 129 / 0.3), 0 4px 6px -4px rgb(16 185 129 / 0.3);
+  --shadow-card: 0 25px 50px -12px rgb(29 57 47 / 0.05);
+
+  /* Movimento (DS: transições de 200–700 ms; entrada "reveal" 1 s cubic-bezier(0.2, 0.8, 0.2, 1)) */
+  --ease-spectra: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-accordion: cubic-bezier(0.25, 1, 0.5, 1);
+  --animate-rise: rise 0.5s var(--ease-spectra) both;
+  --animate-fade: fade 0.3s ease-out both;
+  --animate-drawer-right: drawer-right 0.4s var(--ease-spectra) both;
+  --animate-drawer-left: drawer-left 0.4s var(--ease-spectra) both;
+  --animate-pop: pop 0.25s var(--ease-spectra) both;
+  --animate-shimmer: shimmer 1.6s ease-in-out infinite;
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(16px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  @keyframes fade {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  @keyframes drawer-right {
+    from {
+      transform: translateX(100%);
+    }
+    to {
+      transform: translateX(0);
+    }
+  }
+  @keyframes drawer-left {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(0);
+    }
+  }
+  @keyframes pop {
+    from {
+      opacity: 0;
+      transform: translateY(-6px) scale(0.98);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+  @keyframes shimmer {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.55;
+    }
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-forest-50 font-sans text-forest-950 antialiased;
+  }
+  ::selection {
+    @apply bg-emerald-200 text-emerald-900;
+  }
+  /* Foco visível derivado do acento do DS (anel emerald-500). */
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-emerald-500;
+  }
+  /* Autopreenchimento do navegador sem o fundo amarelo padrão. */
+  input:-webkit-autofill {
+    -webkit-box-shadow: 0 0 0 1000px var(--color-white) inset;
+    -webkit-text-fill-color: var(--color-forest-950);
+  }
+}
+
+@layer utilities {
+  /* Linhas de grade de 12 colunas das faixas escuras do DS (white/5). */
+  .bg-grid-dark {
+    background-image: linear-gradient(
+      to right,
+      --alpha(var(--color-white) / 5%) 1px,
+      transparent 1px
+    );
+    background-size: calc(100% / 6) 100%;
+  }
+  .scrollbar-none {
+    scrollbar-width: none;
+  }
+  .scrollbar-none::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
