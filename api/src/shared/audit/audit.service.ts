@@ -95,11 +95,16 @@ type AuditWriter = Pick<BasePrisma, 'auditLog'> | Pick<Prisma.TransactionClient,
 
 export const audit = {
   /**
-   * Auditoria de uma ação de tenant, dentro da transação do serviço.
-   * O `brokerageId` é preenchido pela extensão de tenant a partir do contexto.
+   * Auditoria de uma ação de tenant, dentro da transação do serviço. Aceita a transação do
+   * cliente de tenant ou a do cliente base (serviços de membros, convites e corretora, que lidam
+   * com models sem tenant): o `brokerageId` sempre vem do contexto.
    */
-  async record(tx: TenantTx, ctx: RequestContext, entry: AuditEntry): Promise<void> {
-    await tx.auditLog.create({
+  async record(
+    tx: TenantTx | Prisma.TransactionClient,
+    ctx: RequestContext,
+    entry: AuditEntry,
+  ): Promise<void> {
+    await (tx as Pick<BasePrisma, 'auditLog'>).auditLog.create({
       data: {
         brokerageId: ctx.brokerageId,
         actorType: ctx.actor === 'system' ? 'system' : 'user',

@@ -75,6 +75,16 @@ export async function registerSwagger(app: FastifyInstance): Promise<void> {
             'Endpoints do Better Auth (sessão por cookie httpOnly). Cadastro público desabilitado.',
         },
         { name: 'Usuários', description: 'Perfil do usuário autenticado' },
+        {
+          name: 'Corretora',
+          description: 'Planos, cadastro da corretora e dados da corretora ativa',
+        },
+        { name: 'Membros e convites', description: 'Equipe da corretora, papéis e convites' },
+        { name: 'Auditoria', description: 'Log de auditoria da corretora (owner e admin)' },
+        {
+          name: 'Notificações',
+          description: 'Notificações do usuário e stream em tempo real (SSE)',
+        },
       ],
     },
     transform: jsonSchemaTransform,

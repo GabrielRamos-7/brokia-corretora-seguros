@@ -6,13 +6,13 @@ import { prismaAdapter } from 'better-auth/adapters/prisma';
 import { admin } from 'better-auth/plugins/admin';
 import { openAPI } from 'better-auth/plugins/open-api';
 import { organization } from 'better-auth/plugins/organization';
-import { ac, isTenantRole, roles, ROLE_LABELS } from '@brokia/shared';
+import { ac, roles } from '@brokia/shared';
 import { env } from '../../core/config/env.js';
 import { createLogger } from '../../core/logger.js';
 import { basePrisma } from '../db/base-prisma.js';
 import { audit } from '../audit/audit.service.js';
 import { enqueueEmail } from '../email/email.service.js';
-import { formatDateOnly } from '../date/date.js';
+import { enqueueInvitationEmail } from '../email/invitation-email.js';
 
 const log = createLogger('api').child({ component: 'better-auth' });
 
@@ -170,6 +170,8 @@ export const auth = betterAuth({
       invitationExpiresIn: SEVEN_DAYS,
       cancelPendingInvitationsOnReInvite: true,
       requireEmailVerificationOnInvitation: true,
+      // Os endpoints de convite do plugin não são expostos (allowlist); os convites passam pelos
+      // serviços de /api/v1/invitations. Mantido para qualquer chamada interna usar o mesmo e-mail.
       sendInvitationEmail: async ({
         id,
         email,
@@ -178,19 +180,15 @@ export const auth = betterAuth({
         invitation,
         inviter,
       }) => {
-        await enqueueEmail({
+        await enqueueInvitationEmail({
+          invitationId: id,
+          email,
+          role,
           brokerageId: brokerage.id,
-          userId: inviter.userId,
-          template: 'invitation',
-          to: email,
-          data: {
-            inviterName: inviter.user.name,
-            brokerageName: brokerage.name,
-            roleLabel: isTenantRole(role) ? ROLE_LABELS[role] : role,
-            url: `${env.APP_URL}/invite/${id}`,
-            expiresAt: formatDateOnly(invitation.expiresAt),
-          },
-          idempotencyKey: `invitation:${id}:${invitation.expiresAt.getTime()}`,
+          brokerageName: brokerage.name,
+          inviterUserId: inviter.userId,
+          inviterName: inviter.user.name,
+          expiresAt: invitation.expiresAt,
         });
       },
       schema: {

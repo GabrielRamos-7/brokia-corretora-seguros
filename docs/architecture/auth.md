@@ -169,6 +169,11 @@ Se o e-mail já tem conta, o script só promove o usuário (a senha não muda). 
 `/api/docs` e `/api/docs/openapi.json` são públicos em desenvolvimento e exigem sessão válida em
 produção (`401` sem sessão). Com `API_DOCS_ENABLED=false` a rota não existe.
 
+O Better Auth recusa com `403 INVALID_ORIGIN` todo `POST` cuja origem não esteja em
+`BETTER_AUTH_TRUSTED_ORIGINS`. Em desenvolvimento os docs rodam em `http://localhost:3333`, então essa
+origem entra na lista (já está no `.env.example`) para o "Test Request" do Scalar funcionar. Em
+produção os docs ficam no mesmo domínio do app e nada muda.
+
 ## Auditoria
 
 - `audit.record(tx, ctx, { action, entityType, entityId, before, after })` grava na mesma

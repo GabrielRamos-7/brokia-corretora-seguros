@@ -20,6 +20,13 @@ import { registerAuth } from './plugins/auth.js';
 import { registerAuthContext } from './hooks/auth-context.js';
 import { healthRoutes } from '../modules/health/health.routes.js';
 import { usersRoutes } from '../modules/users/users.routes.js';
+import { membersRoutes } from '../modules/users/members.routes.js';
+import { invitationsRoutes } from '../modules/users/invitations.routes.js';
+import { auditLogsRoutes } from '../modules/users/audit-logs.routes.js';
+import { brokeragesRoutes } from '../modules/brokerages/brokerages.routes.js';
+import { notificationsRoutes } from '../modules/notifications/notifications.routes.js';
+import { closeAllSseStreams } from '../shared/http/sse.js';
+import { notificationsHub } from '../shared/notifications/notifications.hub.js';
 import { basePrisma } from '../shared/db/base-prisma.js';
 import { closeQueues } from '../shared/queues/queues.js';
 import { closeRedisConnections } from '../shared/redis/redis.js';
@@ -65,11 +72,22 @@ export async function buildApp(): Promise<FastifyInstance> {
     async (v1) => {
       registerAuthContext(v1);
       await v1.register(usersRoutes);
+      await v1.register(brokeragesRoutes);
+      await v1.register(membersRoutes);
+      await v1.register(invitationsRoutes);
+      await v1.register(auditLogsRoutes);
+      await v1.register(notificationsRoutes);
     },
     { prefix: '/api/v1' },
   );
 
+  // Streams SSE não terminam sozinhos: encerra antes do server.close() esperar as conexões.
+  app.addHook('preClose', async () => {
+    closeAllSseStreams();
+  });
+
   app.addHook('onClose', async () => {
+    notificationsHub.reset();
     await closeQueues();
     await Promise.allSettled([basePrisma.$disconnect(), closeRedisConnections()]);
   });

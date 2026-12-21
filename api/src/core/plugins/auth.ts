@@ -184,6 +184,12 @@ export async function registerAuth(app: FastifyInstance): Promise<void> {
     }
 
     // Demais caminhos: allowlist dentro do handler (rate limit global).
-    scope.route({ method: ['GET', 'POST'], url: `${AUTH_BASE_PATH}/*`, handler: handleAuth });
+    scope.route({
+      method: ['GET', 'POST'],
+      url: `${AUTH_BASE_PATH}/*`,
+      // Fora do OpenAPI: as rotas permitidas entram pelo spec do Better Auth (swagger.ts).
+      schema: { hide: true },
+      handler: handleAuth,
+    });
   });
 }

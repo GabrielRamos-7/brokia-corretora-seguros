@@ -24,12 +24,21 @@ const config = withMermaid(
           ],
         },
         {
+          text: 'Domínio',
+          items: [{ text: 'Onboarding, membros e convites', link: '/domain/onboarding' }],
+        },
+        {
+          text: 'API',
+          items: [{ text: 'Notificações', link: '/api/notifications' }],
+        },
+        {
           text: 'Sprints',
           items: [
             { text: 'Sprint 1 — Fundação do monorepo', link: '/sprints/01' },
             { text: 'Sprint 2 — Núcleo da API e modelagem', link: '/sprints/02' },
             { text: 'Sprint 3 — Filas, worker, scheduler e e-mail', link: '/sprints/03' },
             { text: 'Sprint 4 — Autenticação e permissões', link: '/sprints/04' },
+            { text: 'Sprint 5 — Onboarding, membros e notificações', link: '/sprints/05' },
           ],
         },
       ],

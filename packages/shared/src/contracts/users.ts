@@ -2,6 +2,7 @@
 // e pelo web (tipos e formulários).
 import { z } from 'zod';
 import { statements, TENANT_ROLES } from '../auth/permissions.js';
+import { emailSchema, passwordSchema, personNameSchema } from './common.js';
 
 export const tenantRoleSchema = z.enum(TENANT_ROLES);
 
@@ -56,7 +57,100 @@ export type MeResponse = z.infer<typeof meResponseSchema>;
 
 export const updateMeBodySchema = z
   .object({
-    name: z.string().trim().min(2).max(120),
+    name: personNameSchema,
   })
   .strict();
 export type UpdateMeBody = z.infer<typeof updateMeBodySchema>;
+
+// --- Membros (PRD, seção 8.2) -------------------------------------------------------------
+
+/** Papéis que podem ser atribuídos por convite ou alteração (owner só por transferência). */
+export const ASSIGNABLE_ROLES = ['admin', 'manager', 'staff', 'agent', 'producer'] as const;
+export const assignableRoleSchema = z.enum(ASSIGNABLE_ROLES);
+export type AssignableRole = z.infer<typeof assignableRoleSchema>;
+
+export const memberResponseSchema = z.object({
+  id: z.uuid(),
+  userId: z.uuid(),
+  name: z.string(),
+  email: z.email(),
+  role: tenantRoleSchema,
+  agentId: z.uuid().nullable(),
+  producerId: z.uuid().nullable(),
+  createdAt: z.iso.datetime(),
+});
+export type MemberResponse = z.infer<typeof memberResponseSchema>;
+
+export const membersFilterSchema = z.object({
+  q: z.string().trim().max(120).optional(),
+  role: tenantRoleSchema.optional(),
+});
+
+export const updateMemberBodySchema = z
+  .object({
+    role: assignableRoleSchema,
+    agentId: z.uuid().optional(),
+    producerId: z.uuid().optional(),
+  })
+  .strict();
+export type UpdateMemberBody = z.infer<typeof updateMemberBodySchema>;
+
+export const transferOwnershipBodySchema = z.object({ memberId: z.uuid() }).strict();
+export type TransferOwnershipBody = z.infer<typeof transferOwnershipBodySchema>;
+
+export const memberParamsSchema = z.object({ memberId: z.uuid() }).strict();
+
+// --- Convites (PRD, seção 8.2) ------------------------------------------------------------
+
+/** `expired` é derivado: pendente com validade vencida. */
+export const INVITATION_STATUSES = ['pending', 'accepted', 'canceled', 'expired'] as const;
+export const invitationStatusSchema = z.enum(INVITATION_STATUSES);
+export type InvitationStatus = z.infer<typeof invitationStatusSchema>;
+
+export const invitationResponseSchema = z.object({
+  id: z.uuid(),
+  email: z.email(),
+  role: tenantRoleSchema,
+  status: invitationStatusSchema,
+  expiresAt: z.iso.datetime(),
+  inviter: z.object({ id: z.uuid(), name: z.string() }),
+  agentId: z.uuid().nullable(),
+  producerId: z.uuid().nullable(),
+  createdAt: z.iso.datetime(),
+});
+export type InvitationResponse = z.infer<typeof invitationResponseSchema>;
+
+export const invitationsFilterSchema = z.object({ status: invitationStatusSchema.optional() });
+
+export const createInvitationBodySchema = z
+  .object({
+    email: emailSchema,
+    role: assignableRoleSchema,
+    agentId: z.uuid().optional(),
+    producerId: z.uuid().optional(),
+  })
+  .strict();
+export type CreateInvitationBody = z.infer<typeof createInvitationBodySchema>;
+
+export const invitationPublicResponseSchema = z.object({
+  brokerageName: z.string(),
+  /** E-mail mascarado (ex.: jo***@ex***.com). */
+  email: z.string(),
+  role: tenantRoleSchema,
+  roleLabel: z.string(),
+  expiresAt: z.iso.datetime(),
+  hasAccount: z.boolean(),
+});
+export type InvitationPublicResponse = z.infer<typeof invitationPublicResponseSchema>;
+
+export const acceptInvitationBodySchema = z
+  .object({ name: personNameSchema, password: passwordSchema })
+  .strict();
+export type AcceptInvitationBody = z.infer<typeof acceptInvitationBodySchema>;
+
+export const acceptExistingResponseSchema = z.object({ brokerageId: z.uuid() });
+
+export const enqueuedResponseSchema = z.object({
+  jobId: z.string(),
+  status: z.literal('PENDING'),
+});
