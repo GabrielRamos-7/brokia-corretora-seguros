@@ -1,8 +1,8 @@
 # Visão de serviços
 
 O Brokia roda em produção como um stack do Docker Swarm atrás do Traefik, com o Cloudflare na
-frente como proxy e DNS. A `api` e o `web` recebem tráfego da internet; `worker`, `scheduler`,
-`db` e `redis` ficam isolados na rede interna.
+frente como proxy e DNS. A `api` e o `web` recebem tráfego da internet; `worker`, `db` e
+`redis` ficam isolados na rede interna.
 
 ```mermaid
 flowchart LR
@@ -22,32 +22,28 @@ flowchart LR
     subgraph brokia_internal [rede brokia_internal — internal: true, sem internet]
         db[(db<br/>PostgreSQL)]
         redis[(redis<br/>BullMQ, cache, pub/sub)]
-        worker[worker<br/>BullMQ processors]
-        scheduler[scheduler<br/>Job Schedulers]
+        worker[worker<br/>BullMQ processors<br/>+ Job Schedulers]
     end
 
     api --> db
     api --> redis
     worker --> db
     worker --> redis
-    scheduler --> redis
 
     worker -->|HTTPS via rede brokia_egress| gemini[Google Gemini]
     worker -->|HTTPS via rede brokia_egress| resend[Resend]
-    scheduler -.->|rede brokia_egress<br/>disponível| gemini
     api -->|HTTPS via traefik_public<br/>chat em streaming| gemini
     traefik -->|DNS-01| cfapi[API Cloudflare]
 ```
 
-| Serviço     | Imagem                                              | Função                                  | Redes                               |
-| ----------- | --------------------------------------------------- | --------------------------------------- | ----------------------------------- |
-| `traefik`   | `traefik:v3.6`                                      | Proxy reverso, TLS, redirect http→https | `traefik_public`                    |
-| `api`       | `ghcr.io/pycodebr/brokia-api` (comando `api`)       | API REST, Better Auth, SSE, Bull Board  | `traefik_public`, `brokia_internal` |
-| `web`       | `ghcr.io/pycodebr/brokia-web`                       | Next.js standalone (landing + app)      | `traefik_public`, `brokia_internal` |
-| `worker`    | `ghcr.io/pycodebr/brokia-api` (comando `worker`)    | Processa filas BullMQ                   | `brokia_internal`, `brokia_egress`  |
-| `scheduler` | `ghcr.io/pycodebr/brokia-api` (comando `scheduler`) | Registra Job Schedulers                 | `brokia_internal`, `brokia_egress`  |
-| `db`        | `postgres:18-alpine`                                | Banco relacional                        | `brokia_internal`                   |
-| `redis`     | `redis:8-alpine`                                    | Filas, cache, pub/sub, rate limit       | `brokia_internal`                   |
+| Serviço   | Imagem                                           | Função                                              | Redes                               |
+| --------- | ------------------------------------------------ | --------------------------------------------------- | ----------------------------------- |
+| `traefik` | `traefik:v3.6`                                   | Proxy reverso, TLS, redirect http→https             | `traefik_public`                    |
+| `api`     | `ghcr.io/pycodebr/brokia-api` (comando `api`)    | API REST, Better Auth, SSE, Bull Board              | `traefik_public`, `brokia_internal` |
+| `web`     | `ghcr.io/pycodebr/brokia-web`                    | Next.js standalone (landing + app)                  | `traefik_public`, `brokia_internal` |
+| `worker`  | `ghcr.io/pycodebr/brokia-api` (comando `worker`) | Processa filas BullMQ e registra os jobs periódicos | `brokia_internal`, `brokia_egress`  |
+| `db`      | `postgres:18-alpine`                             | Banco relacional                                    | `brokia_internal`                   |
+| `redis`   | `redis:8-alpine`                                 | Filas, cache, pub/sub, rate limit                   | `brokia_internal`                   |
 
 ::: info Saída para a internet da `api`
 A `api` NÃO está em `brokia_egress`. Ela acessa a internet (Google Gemini no chat em streaming e
@@ -59,7 +55,7 @@ intencional: o chat precisa de streaming síncrono e não pode passar pelo worke
 
 | Pasta                | Conteúdo                                                                |
 | -------------------- | ----------------------------------------------------------------------- |
-| `api/`               | API Fastify, worker e scheduler (`@brokia/api`)                         |
+| `api/`               | API Fastify e worker (`@brokia/api`)                                    |
 | `web/`               | Frontend Next.js (`@brokia/web`), consome só a API REST                 |
 | `web/design-system/` | Design system "Spectra", fonte única da verdade visual (não versionado) |
 | `packages/shared`    | Contratos compartilhados: schemas Zod, enums, permissões, validadores   |

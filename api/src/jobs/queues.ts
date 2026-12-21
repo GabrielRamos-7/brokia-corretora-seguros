@@ -2,7 +2,7 @@
 // Todo payload tem brokerageId e userId; null só em jobs de sistema (actor: 'system').
 import type { EmailTemplateName, EmailTemplateData } from '../shared/email/templates/index.js';
 
-export const QUEUE_NAMES = ['email', 'ai', 'reports', 'commissions', 'maintenance'] as const;
+export const QUEUE_NAMES = ['email', 'ai', 'reports', 'maintenance'] as const;
 export type QueueName = (typeof QUEUE_NAMES)[number];
 
 /** Prefixo das chaves do BullMQ no Redis. */
@@ -63,9 +63,11 @@ export interface FanoutPayload extends PlatformJobPayload {
 
 export interface JobPayloads {
   'email.send': EmailSendPayload;
-  'ai.summary': UserJobPayload & { entityType: 'CLIENT' | 'POLICY' | 'CLAIM'; entityId: string };
+  'ai.summary': UserJobPayload & {
+    entityType: 'CLIENT' | 'PROPOSAL' | 'POLICY' | 'CLAIM' | 'DEAL';
+    entityId: string;
+  };
   'reports.export': UserJobPayload & { exportId: string };
-  'commissions.batch-generate': UserJobPayload & { paidFrom: string; paidTo: string };
   'maintenance.fanout': FanoutPayload;
   'policies.expire': TenantSystemJobPayload;
   'proposals.expire': TenantSystemJobPayload;
@@ -83,7 +85,6 @@ export const JOB_QUEUE: Record<JobName, QueueName> = {
   'email.send': 'email',
   'ai.summary': 'ai',
   'reports.export': 'reports',
-  'commissions.batch-generate': 'commissions',
   'maintenance.fanout': 'maintenance',
   'policies.expire': 'maintenance',
   'proposals.expire': 'maintenance',

@@ -1,4 +1,4 @@
-// Healthcheck do worker e do scheduler: autentica no Redis e envia PING. Sai 0 (ok) ou 1 (falha).
+// Healthcheck do worker: autentica no Redis e envia PING. Sai 0 (ok) ou 1 (falha).
 import { Redis } from 'ioredis';
 import { redisOptions } from '../../../shared/redis/redis.js';
 

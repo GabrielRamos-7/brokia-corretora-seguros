@@ -1,4 +1,4 @@
-// Contratos públicos em @brokia/shared (PRD, seção 5.2). Querystrings ganham a paginação aqui.
+// Querystrings e params locais: os contratos públicos vêm direto de @brokia/shared.
 import {
   auditLogsFilterSchema,
   invitationsFilterSchema,
@@ -6,27 +6,6 @@ import {
 } from '@brokia/shared';
 import { z } from 'zod';
 import { paginationQuerySchema } from '../../shared/http/pagination.js';
-
-export {
-  acceptExistingResponseSchema,
-  acceptInvitationBodySchema,
-  auditLogResponseSchema,
-  createInvitationBodySchema,
-  enqueuedResponseSchema,
-  invitationPublicResponseSchema,
-  invitationResponseSchema,
-  memberParamsSchema,
-  memberResponseSchema,
-  meResponseSchema,
-  messageResponseSchema,
-  transferOwnershipBodySchema,
-  updateMeBodySchema,
-  updateMemberBodySchema,
-  userResponseSchema,
-  type MeResponse,
-  type UpdateMeBody,
-  type UserResponse,
-} from '@brokia/shared';
 
 export const listMembersQuerySchema = paginationQuerySchema.extend(membersFilterSchema.shape);
 export const listInvitationsQuerySchema = paginationQuerySchema.extend(

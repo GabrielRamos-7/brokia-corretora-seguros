@@ -1,6 +1,14 @@
 // Corretora, planos e cadastro atômico (PRD, seção 8.1). Sem dependência do Fastify.
 import { randomBytes, randomUUID } from 'node:crypto';
-import { isPlanEnabled, PLANS } from '@brokia/shared';
+import {
+  isPlanEnabled,
+  PLANS,
+  type BrokerageResponse,
+  type BrokerageUpdateBody,
+  type MessageResponse,
+  type PlanResponse,
+  type SignupBody,
+} from '@brokia/shared';
 import { Prisma } from '../../generated/prisma/client.js';
 import { createLogger } from '../../core/logger.js';
 import { audit } from '../../shared/audit/audit.service.js';
@@ -17,13 +25,6 @@ import {
 import type { RequestMeta } from '../../shared/http/request-meta.js';
 import * as repo from './brokerages.repository.js';
 import { createDefaultData } from './default-data.js';
-import type {
-  BrokerageResponse,
-  BrokerageUpdateBody,
-  MessageResponse,
-  PlanResponse,
-  SignupBody,
-} from './brokerages.schemas.js';
 
 const log = createLogger('api').child({ component: 'onboarding' });
 

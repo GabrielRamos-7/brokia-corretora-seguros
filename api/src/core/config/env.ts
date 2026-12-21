@@ -90,7 +90,7 @@ const schema = z.object({
   ),
   REPORT_EXPORT_TTL_DAYS: opt(z.coerce.number().int().positive().default(7)),
   RENEWAL_LEAD_DAYS: opt(z.coerce.number().int().positive().default(60)),
-  DASHBOARD_CACHE_TTL_SECONDS: opt(z.coerce.number().int().positive().default(300)),
+  DASHBOARD_CACHE_TTL_SECONDS: opt(z.coerce.number().int().positive().default(60)),
 });
 
 type ParsedEnv = z.infer<typeof schema>;

@@ -1,8 +1,8 @@
 // GET/PATCH /api/v1/me (PRD, seção 9.3). Só HTTP: valida, chama um serviço e responde.
+import { meResponseSchema, updateMeBodySchema, userResponseSchema } from '@brokia/shared';
 import type { FastifyRequest } from 'fastify';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { UnauthenticatedError } from '../../shared/errors/domain-errors.js';
-import { meResponseSchema, updateMeBodySchema, userResponseSchema } from './users.schemas.js';
 import * as service from './users.service.js';
 
 function sessionActor(request: FastifyRequest): service.SessionActor {

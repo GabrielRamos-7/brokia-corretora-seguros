@@ -21,7 +21,6 @@ export const JOB_OPTIONS: Record<JobName, Pick<JobsOptions, 'attempts' | 'backof
   'email.send': { attempts: 5, backoff: { type: 'exponential', delay: 30_000 } },
   'ai.summary': { attempts: 2, backoff: { type: 'fixed', delay: 60_000 } },
   'reports.export': { attempts: 2, backoff: { type: 'fixed', delay: 30_000 } },
-  'commissions.batch-generate': { attempts: 3, backoff: { type: 'exponential', delay: 30_000 } },
   'maintenance.fanout': { attempts: 3, backoff: { type: 'exponential', delay: 60_000 } },
   'policies.expire': { attempts: 3, backoff: { type: 'exponential', delay: 60_000 } },
   'proposals.expire': { attempts: 3, backoff: { type: 'exponential', delay: 60_000 } },

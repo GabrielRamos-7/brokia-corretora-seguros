@@ -1,11 +1,17 @@
 // Perfil do usuário autenticado (PRD, seções 8.2 e 9.3). Sem dependência do Fastify.
-import { isTenantRole, permissionsFor, type PermissionMap } from '@brokia/shared';
+import {
+  isTenantRole,
+  permissionsFor,
+  type PermissionMap,
+  type MeResponse,
+  type UpdateMeBody,
+  type UserResponse,
+} from '@brokia/shared';
 import { audit } from '../../shared/audit/audit.service.js';
 import { findPortfolioLinks } from '../../shared/auth/portfolio-links.js';
 import { basePrisma } from '../../shared/db/base-prisma.js';
 import { UnauthenticatedError } from '../../shared/errors/domain-errors.js';
 import * as repo from './users.repository.js';
-import type { MeResponse, UpdateMeBody, UserResponse } from './users.schemas.js';
 
 /** Quem está chamando: só o usuário da sessão (rotas `access: 'session'`). */
 export interface SessionActor {

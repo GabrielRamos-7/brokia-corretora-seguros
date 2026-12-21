@@ -25,7 +25,7 @@ export const statements = {
   claim: ['read', 'create', 'add-note', 'update'],
   renewal: ['read', 'start-proposal', 'create', 'assign', 'mark-lost'],
   partner: ['read', 'create', 'update', 'deactivate'], // agentes e produtores
-  commission: ['read', 'settle', 'generate'],
+  commission: ['read', 'settle'],
   commissionSplit: ['read', 'mark-paid'],
   pipeline: ['read', 'create', 'update', 'reorder', 'delete'],
   deal: ['read', 'create', 'update', 'move', 'delete'],

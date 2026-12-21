@@ -28,16 +28,18 @@ flowchart TB
 
 ## O que cada camada pode importar
 
-| Camada     | Arquivo                  | Pode importar                                               | NUNCA importa                              |
-| ---------- | ------------------------ | ----------------------------------------------------------- | ------------------------------------------ |
-| routes     | `<module>.routes.ts`     | Fastify, schemas, service do próprio módulo, `core/context` | repository, Prisma                         |
-| schemas    | `<module>.schemas.ts`    | Zod, `@brokia/shared`                                       | Fastify, Prisma                            |
-| service    | `<module>.service.ts`    | repository, outros services, `shared/*`, `@brokia/shared`   | Fastify, `request`, `reply`, Prisma direto |
-| repository | `<module>.repository.ts` | Tipos do Prisma, `shared/db`                                | Fastify, services                          |
+| Camada     | Arquivo                          | Pode importar                                               | NUNCA importa                              |
+| ---------- | -------------------------------- | ----------------------------------------------------------- | ------------------------------------------ |
+| routes     | `<module>.routes.ts`             | Fastify, schemas, service do próprio módulo, `core/context` | repository, Prisma                         |
+| schemas    | `<module>.schemas.ts` (opcional) | Zod, `@brokia/shared`                                       | Fastify, Prisma                            |
+| service    | `<module>.service.ts`            | repository, outros services, `shared/*`, `@brokia/shared`   | Fastify, `request`, `reply`, Prisma direto |
+| repository | `<module>.repository.ts`         | Tipos do Prisma, `shared/db`                                | Fastify, services                          |
 
 1. **routes** — autentica (hook padrão), valida `params`, `query` e `body` com Zod, chama **uma**
    função de serviço, serializa com o schema de saída e define o status. Sem regra, query ou cálculo.
-2. **schemas** — contratos públicos ficam em `packages/shared/src/contracts/<module>.ts`. Schemas de
+2. **schemas** — contratos públicos ficam em `packages/shared/src/contracts/<module>.ts`, e rotas e
+   serviços importam direto de `@brokia/shared`. O `<module>.schemas.ts` só existe para schemas
+   locais de rota (querystring com paginação, `params`) e nunca reexporta contratos. Schemas de
    entrada usam `.strict()` e NUNCA declaram `brokerageId`.
 3. **service** — funções com `ctx: RequestContext` como primeiro parâmetro. Fazem `assertCan`,
    aplicam o escopo de carteira, lançam erros de domínio, usam transação ao alterar mais de uma

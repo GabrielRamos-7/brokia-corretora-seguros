@@ -1,14 +1,6 @@
-// Contratos públicos em @brokia/shared (PRD, seção 9.18).
-import { paginationQuerySchema } from '../../shared/http/pagination.js';
+// Querystring da listagem: filtros de @brokia/shared + paginação da API.
 import { notificationsFilterSchema } from '@brokia/shared';
-
-export {
-  notificationResponseSchema,
-  readAllResponseSchema,
-  unreadCountResponseSchema,
-  type NotificationResponse,
-  type NotificationType,
-} from '@brokia/shared';
+import { paginationQuerySchema } from '../../shared/http/pagination.js';
 
 export const listNotificationsQuerySchema = paginationQuerySchema.extend(
   notificationsFilterSchema.shape,

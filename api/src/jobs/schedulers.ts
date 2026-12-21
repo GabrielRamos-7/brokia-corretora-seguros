@@ -1,10 +1,8 @@
-// Processo do scheduler: registra os Job Schedulers de forma idempotente e fica vivo
-// (PRD, seção 10.3). Rodar duas vezes nunca duplica schedulers: upsert por id + remoção dos
-// que não estão mais na lista.
-import { createLogger } from '../core/logger.js';
-import { basePrisma } from '../shared/db/base-prisma.js';
-import { closeQueues, getQueue, JOB_OPTIONS, RETENTION } from '../shared/queues/queues.js';
-import { closeRedisConnections } from '../shared/redis/redis.js';
+// Jobs periódicos (PRD, seção 10.3). O worker registra os Job Schedulers ao iniciar (D-94).
+// Registrar de novo nunca duplica: upsert por id + remoção dos que não estão mais na lista, então
+// várias réplicas do worker podem subir ao mesmo tempo.
+import type { Logger } from '../core/logger.js';
+import { getQueue, JOB_OPTIONS, RETENTION } from '../shared/queues/queues.js';
 import type { JobName, JobPayloads, TenantMaintenanceJob } from './queues.js';
 
 export const SCHEDULER_TZ = 'America/Sao_Paulo';
@@ -44,10 +42,8 @@ export const SCHEDULERS: SchedulerDefinition[] = [
   platform('ai-stale-unlock', '*/10 * * * *', 'ai.stale-unlock'),
 ];
 
-const logger = createLogger('scheduler');
-const queue = getQueue('maintenance');
-
-async function register(): Promise<void> {
+export async function registerSchedulers(logger: Logger): Promise<void> {
+  const queue = getQueue('maintenance');
   for (const s of SCHEDULERS) {
     await queue.upsertJobScheduler(
       s.id,
@@ -69,27 +65,4 @@ async function register(): Promise<void> {
     { registered: SCHEDULERS.length, removed, total, tz: SCHEDULER_TZ },
     'schedulers registrados',
   );
-}
-
-let shuttingDown = false;
-async function shutdown(signal: NodeJS.Signals): Promise<void> {
-  if (shuttingDown) return;
-  shuttingDown = true;
-  logger.info({ signal }, 'encerrando o scheduler');
-  await closeQueues();
-  await Promise.allSettled([closeRedisConnections(), basePrisma.$disconnect()]);
-  process.exit(0);
-}
-
-process.once('SIGTERM', (signal) => void shutdown(signal));
-process.once('SIGINT', (signal) => void shutdown(signal));
-
-try {
-  await register();
-  // A conexão da fila mantém o processo vivo; os jobs são criados pelo próprio BullMQ no horário.
-} catch (error) {
-  logger.fatal({ err: error }, 'falha ao registrar os schedulers');
-  await closeQueues();
-  await closeRedisConnections();
-  process.exit(1);
 }

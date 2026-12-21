@@ -1,5 +1,5 @@
 // Opções do pino: JSON, requestId e redact de dados sensíveis (PRD, seção 13.3).
-// A API usa `loggerOptions` no Fastify; worker e scheduler usam `createLogger`.
+// A API usa `loggerOptions` no Fastify; worker e scripts usam `createLogger`.
 import { pino, type LoggerOptions } from 'pino';
 import { env } from './config/env.js';
 import { currentLogContext } from './hooks/log-context.js';
@@ -15,7 +15,7 @@ export const REDACT_PATHS = [
   '*.secret',
 ];
 
-export type ServiceName = 'api' | 'worker' | 'scheduler' | 'script';
+export type ServiceName = 'api' | 'worker' | 'script';
 
 export function loggerOptionsFor(service: ServiceName): LoggerOptions {
   return {

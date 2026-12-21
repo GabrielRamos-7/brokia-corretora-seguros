@@ -1,4 +1,4 @@
-# docker-compose.yml — só dependências; api, worker, scheduler e web rodam com pnpm dev
+# docker-compose.yml — só dependências; api, worker e web rodam com pnpm dev
 services:
   db:
     image: postgres:18-alpine

@@ -1,4 +1,5 @@
-// Processo do worker: um Worker do BullMQ por fila (PRD, seção 10.1).
+// Processo do worker: um Worker do BullMQ por fila (PRD, seção 10.1). Também registra os jobs
+// periódicos ao iniciar (D-94).
 import { UnrecoverableError, Worker, type Job } from 'bullmq';
 import { createLogger, type Logger } from '../core/logger.js';
 import { logContextStorage } from '../core/hooks/log-context.js';
@@ -19,6 +20,7 @@ import {
   type JobName,
   type QueueName,
 } from './queues.js';
+import { registerSchedulers } from './schedulers.js';
 
 // stop_grace_period do worker no stack é 60 s: 55 s para concluir jobs ativos.
 const SHUTDOWN_TIMEOUT_MS = 55_000;
@@ -27,7 +29,6 @@ const CONCURRENCY: Record<QueueName, number> = {
   email: 5,
   ai: 2,
   reports: 2,
-  commissions: 1,
   maintenance: 1,
 };
 
@@ -41,7 +42,6 @@ const HANDLERS: Record<JobName, Handler> = {
   'email.send': processEmailSend as Handler,
   'ai.summary': notYetAvailable,
   'reports.export': notYetAvailable,
-  'commissions.batch-generate': notYetAvailable,
   'maintenance.fanout': processFanout as Handler,
   ...Object.fromEntries(
     TENANT_MAINTENANCE_JOBS.map((n) => [n, processTenantMaintenance as Handler]),
@@ -102,6 +102,17 @@ const workers = QUEUE_NAMES.map((name) => {
 });
 
 logger.info({ queues: QUEUE_NAMES }, 'worker iniciado');
+
+try {
+  await registerSchedulers(logger);
+} catch (error) {
+  // Sem os schedulers os jobs periódicos não rodam: falha alto para o orquestrador reiniciar.
+  logger.fatal({ err: error }, 'falha ao registrar os schedulers');
+  await Promise.allSettled(workers.map((w) => w.close()));
+  await closeQueues();
+  await closeRedisConnections();
+  process.exit(1);
+}
 
 let shuttingDown = false;
 async function shutdown(signal: NodeJS.Signals): Promise<void> {

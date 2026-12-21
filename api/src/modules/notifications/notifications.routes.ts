@@ -1,18 +1,18 @@
 // Notificações (PRD, seção 9.18). Só HTTP: valida, chama o serviço e responde.
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
-import { NOTIFICATION_STREAM_EVENT } from '@brokia/shared';
+import {
+  NOTIFICATION_STREAM_EVENT,
+  notificationResponseSchema,
+  readAllResponseSchema,
+  unreadCountResponseSchema,
+} from '@brokia/shared';
 import { UnauthenticatedError } from '../../shared/errors/domain-errors.js';
 import { idParamsSchema } from '../../shared/http/params.js';
 import { pageResponseSchema } from '../../shared/http/pagination.js';
 import { openSse } from '../../shared/http/sse.js';
 import { notificationsHub } from '../../shared/notifications/notifications.hub.js';
 import { assertCan } from '../../shared/auth/assert-can.js';
-import {
-  listNotificationsQuerySchema,
-  notificationResponseSchema,
-  readAllResponseSchema,
-  unreadCountResponseSchema,
-} from './notifications.schemas.js';
+import { listNotificationsQuerySchema } from './notifications.schemas.js';
 import * as service from './notifications.service.js';
 
 const TAG = 'Notificações';

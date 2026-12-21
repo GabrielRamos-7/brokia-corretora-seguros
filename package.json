@@ -11,7 +11,6 @@
     "dev": "docker compose up -d && pnpm -r --parallel --filter @brokia/api --filter @brokia/web dev",
     "dev:api": "pnpm --filter @brokia/api dev",
     "dev:worker": "pnpm --filter @brokia/api dev:worker",
-    "dev:scheduler": "pnpm --filter @brokia/api dev:scheduler",
     "build": "pnpm -r build",
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",

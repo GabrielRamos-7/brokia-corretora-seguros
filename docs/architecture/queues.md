@@ -7,8 +7,8 @@ assíncronos.
 ```mermaid
 flowchart LR
     api[api<br/>serviços] -->|enqueue / enqueueEmail| redis[(Redis<br/>prefixo brokia)]
-    scheduler[scheduler<br/>Job Schedulers] -->|upsertJobScheduler| redis
     redis --> worker[worker<br/>1 Worker por fila]
+    worker -->|no boot: upsertJobScheduler| redis
     worker -->|email.send| resend[Resend]
     worker -->|maintenance.fanout| filhos[1 job filho por corretora ativa]
     filhos --> redis
@@ -17,10 +17,11 @@ flowchart LR
 
 ## Processos
 
-| Processo  | Arquivo                     | Comando (dev)        | O que faz                                                                               |
-| --------- | --------------------------- | -------------------- | --------------------------------------------------------------------------------------- |
-| worker    | `api/src/jobs/worker.ts`    | `pnpm dev:worker`    | Um `Worker` por fila; logs por job; encerra em até 55 s aguardando jobs ativos          |
-| scheduler | `api/src/jobs/scheduler.ts` | `pnpm dev:scheduler` | Registra os schedulers no boot (idempotente), remove os que saíram da lista e fica vivo |
+| Processo | Arquivo                  | Comando (dev)     | O que faz                                                                                                                                                                                                                                                   |
+| -------- | ------------------------ | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| worker   | `api/src/jobs/worker.ts` | `pnpm dev:worker` | Um `Worker` por fila; logs por job; encerra em até 55 s aguardando jobs ativos. Ao iniciar, registra os jobs periódicos (`api/src/jobs/schedulers.ts`): upsert idempotente e remoção dos que saíram da lista. Se o registro falhar, o processo sai com erro |
+
+Não há processo separado de scheduler: várias réplicas do worker podem registrar ao mesmo tempo sem duplicar nada.
 
 ## Filas
 
@@ -29,7 +30,6 @@ flowchart LR
 | `email`       | 5            | `email.send`                              |
 | `ai`          | 2            | `ai.summary`                              |
 | `reports`     | 2            | `reports.export`                          |
-| `commissions` | 1            | `commissions.batch-generate`              |
 | `maintenance` | 1            | `maintenance.fanout` e os jobs periódicos |
 
 Retenção: completos por 24 h (máximo 1000), falhos por 7 dias. Prefixo das chaves no Redis:
@@ -37,12 +37,11 @@ Retenção: completos por 24 h (máximo 1000), falhos por 7 dias. Prefixo das ch
 
 ## Jobs sob demanda
 
-| Job                          | Tentativas                      | Idempotência                                                       |
-| ---------------------------- | ------------------------------- | ------------------------------------------------------------------ |
-| `email.send`                 | 5, exponencial a partir de 30 s | `jobId = email-<idempotencyKey>` + chave de idempotência do Resend |
-| `ai.summary`                 | 2, fixo de 60 s                 | Trava por status no registro + `jobId` único                       |
-| `reports.export`             | 2, fixo de 30 s                 | `jobId = report-<exportId>`                                        |
-| `commissions.batch-generate` | 3, exponencial a partir de 30 s | `@@unique([brokerageId, sourceKey])` + `jobId` do lote             |
+| Job              | Tentativas                      | Idempotência                                                       |
+| ---------------- | ------------------------------- | ------------------------------------------------------------------ |
+| `email.send`     | 5, exponencial a partir de 30 s | `jobId = email-<idempotencyKey>` + chave de idempotência do Resend |
+| `ai.summary`     | 2, fixo de 60 s                 | Trava por status no registro + `jobId` único                       |
+| `reports.export` | 2, fixo de 30 s                 | `jobId = report-<exportId>`                                        |
 
 O BullMQ recusa `:` em ids customizados; `buildJobId` troca `:` por `_` (ex.: a chave
 `verify-email:<userId>` vira o job `email-verify-email_<userId>`).

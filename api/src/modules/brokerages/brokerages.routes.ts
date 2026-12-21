@@ -1,15 +1,15 @@
 // Planos, cadastro e corretora atual (PRD, seção 9.2). Só HTTP: valida, chama o serviço e responde.
-import type { FastifyRequest } from 'fastify';
-import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
-import { z } from 'zod';
-import { requestMeta } from '../../shared/http/request-meta.js';
 import {
   brokerageResponseSchema,
   brokerageUpdateBodySchema,
   messageResponseSchema,
   planResponseSchema,
   signupBodySchema,
-} from './brokerages.schemas.js';
+} from '@brokia/shared';
+import type { FastifyRequest } from 'fastify';
+import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
+import { z } from 'zod';
+import { requestMeta } from '../../shared/http/request-meta.js';
 import * as service from './brokerages.service.js';
 
 const TAG = 'Corretora';

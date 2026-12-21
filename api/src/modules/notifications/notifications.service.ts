@@ -2,6 +2,7 @@
 // Gravação: `insertNotifications` dentro da transação de quem notifica; publicação no Redis só
 // depois do commit (`publishNotifications`). `create` faz os dois passos para quem não tem
 // transação própria.
+import { type NotificationResponse, type NotificationType } from '@brokia/shared';
 import type { Prisma } from '../../generated/prisma/client.js';
 import { assertCan } from '../../shared/auth/assert-can.js';
 import type { RequestContext } from '../../shared/context/request-context.js';
@@ -18,7 +19,6 @@ import {
   type NotificationEvent,
 } from '../../shared/notifications/notifications.publisher.js';
 import * as repo from './notifications.repository.js';
-import type { NotificationResponse, NotificationType } from './notifications.schemas.js';
 
 export interface NewNotification {
   userId: string;

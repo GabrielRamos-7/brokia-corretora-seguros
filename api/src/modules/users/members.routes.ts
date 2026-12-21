@@ -1,13 +1,13 @@
 // Membros (PRD, seção 9.3). Só HTTP: valida, chama o serviço e responde.
-import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
-import { pageResponseSchema } from '../../shared/http/pagination.js';
 import {
-  listMembersQuerySchema,
   memberParamsSchema,
   memberResponseSchema,
   transferOwnershipBodySchema,
   updateMemberBodySchema,
-} from './users.schemas.js';
+} from '@brokia/shared';
+import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
+import { pageResponseSchema } from '../../shared/http/pagination.js';
+import { listMembersQuerySchema } from './users.schemas.js';
 import * as service from './members.service.js';
 
 const TAG = 'Membros e convites';

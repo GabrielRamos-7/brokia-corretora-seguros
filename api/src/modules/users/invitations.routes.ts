@@ -1,20 +1,19 @@
 // Convites (PRD, seção 9.3). Só HTTP: valida, chama o serviço e responde.
-import type { FastifyRequest } from 'fastify';
-import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
-import { UnauthenticatedError } from '../../shared/errors/domain-errors.js';
-import { pageResponseSchema } from '../../shared/http/pagination.js';
-import { requestMeta } from '../../shared/http/request-meta.js';
 import {
   acceptExistingResponseSchema,
   acceptInvitationBodySchema,
   createInvitationBodySchema,
   enqueuedResponseSchema,
-  invitationParamsSchema,
   invitationPublicResponseSchema,
   invitationResponseSchema,
-  listInvitationsQuerySchema,
   messageResponseSchema,
-} from './users.schemas.js';
+} from '@brokia/shared';
+import type { FastifyRequest } from 'fastify';
+import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
+import { UnauthenticatedError } from '../../shared/errors/domain-errors.js';
+import { pageResponseSchema } from '../../shared/http/pagination.js';
+import { requestMeta } from '../../shared/http/request-meta.js';
+import { invitationParamsSchema, listInvitationsQuerySchema } from './users.schemas.js';
 import * as service from './invitations.service.js';
 
 const TAG = 'Membros e convites';
