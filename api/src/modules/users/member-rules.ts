@@ -27,25 +27,29 @@ export function assertCanAssignRole(ctx: RequestContext, role: AssignableRole): 
   }
 }
 
+/** Tipo de parceiro que o papel exige: agent → AGENT, producer → PRODUCER, demais → nenhum. */
+export function partnerKindFor(role: AssignableRole): 'AGENT' | 'PRODUCER' | null {
+  if (role === 'agent') return 'AGENT';
+  if (role === 'producer') return 'PRODUCER';
+  return null;
+}
+
 /**
- * Valida o par papel × vínculo: `agent` exige `agentId`, `producer` exige `producerId`, e os ids
- * só valem para o papel correspondente.
+ * Valida o par papel × vínculo: agent e producer exigem `partnerId`, e os demais papéis não
+ * aceitam. O tipo do parceiro é conferido no banco (assertPartnerAvailable).
  */
 export function assertPortfolioLink(input: {
   role: AssignableRole;
-  agentId?: string | null;
-  producerId?: string | null;
+  partnerId?: string | null;
 }): void {
-  if (input.role === 'agent' && !input.agentId) {
+  const kind = partnerKindFor(input.role);
+  if (kind === 'AGENT' && !input.partnerId) {
     throw new ValidationError('Informe o agente vinculado a este usuário.');
   }
-  if (input.role === 'producer' && !input.producerId) {
+  if (kind === 'PRODUCER' && !input.partnerId) {
     throw new ValidationError('Informe o produtor vinculado a este usuário.');
   }
-  if (input.role !== 'agent' && input.agentId) {
-    throw new ValidationError('O agente só pode ser informado para o papel Agente.');
-  }
-  if (input.role !== 'producer' && input.producerId) {
-    throw new ValidationError('O produtor só pode ser informado para o papel Produtor.');
+  if (!kind && input.partnerId) {
+    throw new ValidationError('O vínculo de carteira só vale para os papéis Agente e Produtor.');
   }
 }

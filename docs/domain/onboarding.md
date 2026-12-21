@@ -28,15 +28,15 @@ sequenceDiagram
     A-->>W: 201 "Conta criada. Verifique seu e-mail…"
 ```
 
-| Regra        | Implementação                                                                                                                                                    |
-| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| CNPJ         | `packages/shared/src/validators/cnpj.ts`: numérico e alfanumérico (12 caracteres `[0-9A-Z]` + 2 DV, valor `charCode − 48`). Gravado sem máscara e em maiúsculas. |
-| Plano        | Só `FREE` (`packages/shared/src/plans.ts`). Outro plano → `422` "Plano indisponível no momento."                                                                 |
-| Duplicidade  | E-mail → `409` "E-mail já cadastrado…"; CNPJ → `409` "CNPJ já cadastrado na plataforma." Corrida entre checagem e insert também vira `409`.                      |
-| Nome exibido | `name` = nome fantasia ou, sem ele, a razão social. `slug` = nome sem acentos + 6 caracteres aleatórios.                                                         |
-| Dados padrão | `modules/brokerages/default-data.ts`: 10 ramos com IOF, 27 coberturas (uma básica por ramo) e o funil "Funil de vendas" com 7 etapas.                            |
-| Verificação  | Depois do commit: `auth.api.sendVerificationEmail` com `callbackURL: '/verify-email?status=success'`. Se falhar, o cadastro vale e o login reenvia.              |
-| Login        | Bloqueado até a verificação (`403 EMAIL_NOT_VERIFIED`).                                                                                                          |
+| Regra        | Implementação                                                                                                                                                              |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| CNPJ         | `packages/shared/src/validators/cnpj.ts`: numérico e alfanumérico (12 caracteres `[0-9A-Z]` + 2 DV, valor `charCode − 48`). Gravado sem máscara e em maiúsculas.           |
+| Plano        | Só `FREE` (`packages/shared/src/plans.ts`). Outro plano → `422` "Plano indisponível no momento."                                                                           |
+| Duplicidade  | E-mail → `409` "E-mail já cadastrado…"; CNPJ → `409` "CNPJ já cadastrado na plataforma." Corrida entre checagem e insert também vira `409`.                                |
+| Nome exibido | `name` = nome fantasia ou, sem ele, a razão social. `slug` = nome sem acentos + 6 caracteres aleatórios.                                                                   |
+| Dados padrão | `modules/brokerages/default-data.ts`: 10 ramos com IOF, 27 coberturas (uma básica por ramo) e as 7 etapas do funil de vendas (um funil por corretora, sem tabela própria). |
+| Verificação  | Depois do commit: `auth.api.sendVerificationEmail` com `callbackURL: '/verify-email?status=success'`. Se falhar, o cadastro vale e o login reenvia.                        |
+| Login        | Bloqueado até a verificação (`403 EMAIL_NOT_VERIFIED`).                                                                                                                    |
 
 ## Corretora atual
 
@@ -58,8 +58,12 @@ sequenceDiagram
 `manager` só lista membros. As regras ficam em `modules/users/member-rules.ts`; a matriz de
 permissões continua sendo `packages/shared/src/auth/permissions.ts`.
 
-Papéis `agent` e `producer` exigem um `Agent`/`Producer` **ativo, da corretora e sem usuário**.
-Sair desses papéis (ou trocar o cadastro) desfaz o vínculo. Remover um membro desfaz os vínculos e
+Papéis `agent` e `producer` exigem `partnerId`: um cadastro de parceiro (`Partner`) **do tipo do
+papel (`AGENT` ou `PRODUCER`), ativo, da corretora e sem usuário**. Tipo errado, cadastro inativo
+ou de outra corretora respondem `422`; cadastro já vinculado a outro usuário responde `409`. Os
+demais papéis não aceitam `partnerId` (`422`). A mesma verificação vale para convite e alteração
+de papel (`assertPartnerAvailable`). Cada usuário tem no máximo um parceiro por corretora.
+Sair desses papéis (ou trocar o cadastro) desfaz o vínculo. Remover um membro desfaz o vínculo e
 tira a corretora das sessões abertas dele (a próxima requisição de tenant responde
 `403 TENANT_REQUIRED`).
 
@@ -98,8 +102,8 @@ stateDiagram-v2
 
 `Brokerage`, `Member`, `Invitation`, `User` e `Session` não têm tenant (PRD, seção 7.6). Os
 serviços usam o `basePrisma` com o comentário `// PLATFORM-SCOPE:` e **sempre** filtram pelo
-`brokerageId` do contexto (rotas autenticadas) ou pelo id do convite (rotas públicas). Agentes,
-produtores, notificações e auditoria entram na mesma transação, com o `brokerageId` explícito.
+`brokerageId` do contexto (rotas autenticadas) ou pelo id do convite (rotas públicas). Parceiros
+(agentes e produtores), notificações e auditoria entram na mesma transação, com o `brokerageId` explícito.
 
 ## Auditoria
 

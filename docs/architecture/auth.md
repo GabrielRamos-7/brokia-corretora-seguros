@@ -143,11 +143,11 @@ A matriz da seção 2.3 do PRD está codificada em `packages/shared/src/auth/per
 "Própria" na matriz significa: o papel tem a ação e o serviço restringe os registros pelo escopo de
 carteira. Regras por registro ("só as que criou", "admin não altera o dono") ficam nos serviços.
 
-| Papel                                                  | Escopo de carteira                                   |
-| ------------------------------------------------------ | ---------------------------------------------------- |
-| `owner`, `admin`, `manager`, `staff` e jobs (`system`) | `all`                                                |
-| `agent`                                                | `agent` (sem `Agent` ativo vinculado → `none`)       |
-| `producer`                                             | `producer` (sem `Producer` ativo vinculado → `none`) |
+| Papel                                                  | Escopo de carteira                                           |
+| ------------------------------------------------------ | ------------------------------------------------------------ |
+| `owner`, `admin`, `manager`, `staff` e jobs (`system`) | `all`                                                        |
+| `agent`                                                | `agent` (sem `Partner` AGENT ativo vinculado → `none`)       |
+| `producer`                                             | `producer` (sem `Partner` PRODUCER ativo vinculado → `none`) |
 
 Registro fora do tenant ou do escopo responde `404`, nunca `403`, para não revelar que existe.
 

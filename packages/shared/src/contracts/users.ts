@@ -75,8 +75,8 @@ export const memberResponseSchema = z.object({
   name: z.string(),
   email: z.email(),
   role: tenantRoleSchema,
-  agentId: z.uuid().nullable(),
-  producerId: z.uuid().nullable(),
+  /** Agente ou produtor (Partner) vinculado ao usuário, quando o papel é agent ou producer. */
+  partnerId: z.uuid().nullable(),
   createdAt: z.iso.datetime(),
 });
 export type MemberResponse = z.infer<typeof memberResponseSchema>;
@@ -89,8 +89,8 @@ export const membersFilterSchema = z.object({
 export const updateMemberBodySchema = z
   .object({
     role: assignableRoleSchema,
-    agentId: z.uuid().optional(),
-    producerId: z.uuid().optional(),
+    /** Obrigatório para agent (Partner AGENT) e producer (Partner PRODUCER); proibido nos demais. */
+    partnerId: z.uuid().optional(),
   })
   .strict();
 export type UpdateMemberBody = z.infer<typeof updateMemberBodySchema>;
@@ -114,8 +114,7 @@ export const invitationResponseSchema = z.object({
   status: invitationStatusSchema,
   expiresAt: z.iso.datetime(),
   inviter: z.object({ id: z.uuid(), name: z.string() }),
-  agentId: z.uuid().nullable(),
-  producerId: z.uuid().nullable(),
+  partnerId: z.uuid().nullable(),
   createdAt: z.iso.datetime(),
 });
 export type InvitationResponse = z.infer<typeof invitationResponseSchema>;
@@ -126,8 +125,8 @@ export const createInvitationBodySchema = z
   .object({
     email: emailSchema,
     role: assignableRoleSchema,
-    agentId: z.uuid().optional(),
-    producerId: z.uuid().optional(),
+    /** Obrigatório para agent (Partner AGENT) e producer (Partner PRODUCER); proibido nos demais. */
+    partnerId: z.uuid().optional(),
   })
   .strict();
 export type CreateInvitationBody = z.infer<typeof createInvitationBodySchema>;

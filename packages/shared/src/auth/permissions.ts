@@ -24,8 +24,7 @@ export const statements = {
   endorsement: ['read', 'create', 'update', 'issue'],
   claim: ['read', 'create', 'add-note', 'update'],
   renewal: ['read', 'start-proposal', 'create', 'assign', 'mark-lost'],
-  agent: ['read', 'create', 'update', 'deactivate'],
-  producer: ['read', 'create', 'update', 'deactivate'],
+  partner: ['read', 'create', 'update', 'deactivate'], // agentes e produtores
   commission: ['read', 'settle', 'generate'],
   commissionSplit: ['read', 'mark-paid'],
   pipeline: ['read', 'create', 'update', 'reorder', 'delete'],
@@ -61,8 +60,7 @@ const management = {
   endorsement: all.endorsement,
   claim: all.claim,
   renewal: all.renewal,
-  agent: all.agent,
-  producer: all.producer,
+  partner: all.partner,
   commission: all.commission,
   commissionSplit: all.commissionSplit,
   pipeline: all.pipeline,
@@ -125,8 +123,7 @@ const staff = ac.newRole({
   endorsement: all.endorsement,
   claim: all.claim,
   renewal: all.renewal,
-  agent: ['read'],
-  producer: ['read'],
+  partner: ['read'],
   pipeline: ['read'],
   deal: ['read', 'create', 'update', 'move'],
   attachment: ['delete'],
@@ -136,9 +133,10 @@ const staff = ac.newRole({
   notification: all.notification,
 });
 
-const agent = ac.newRole({ ...portfolio, agent: ['read'], producer: ['read'] });
+// agent e producer leem parceiros; o serviço restringe à própria hierarquia.
+const agent = ac.newRole({ ...portfolio, partner: ['read'] });
 
-const producer = ac.newRole({ ...portfolio, producer: ['read'] });
+const producer = ac.newRole({ ...portfolio, partner: ['read'] });
 
 export const roles = { owner, admin, manager, staff, agent, producer } as const;
 

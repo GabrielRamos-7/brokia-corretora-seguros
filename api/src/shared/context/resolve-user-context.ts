@@ -1,5 +1,6 @@
 // Monta o RequestContext de um usuário dentro de uma corretora, com as mesmas verificações
 // para requisições HTTP (hook de autenticação) e jobs (PRD, seções 5.4.2 e 5.4.5).
+import { findPortfolioLinks } from '../auth/portfolio-links.js';
 import { basePrisma } from '../db/base-prisma.js';
 import {
   BrokerageSuspendedError,
@@ -45,17 +46,8 @@ export async function resolveUserContext(input: ResolveUserContextInput): Promis
   const role = member.role;
   if (!isTenantRole(role)) throw new TenantRequiredError();
 
-  // PLATFORM-SCOPE: vínculos de carteira do usuário nesta corretora (filtro explícito)
-  const [agent, producer] = await Promise.all([
-    basePrisma.agent.findFirst({
-      where: { brokerageId, userId, status: 'ACTIVE' },
-      select: { id: true },
-    }),
-    basePrisma.producer.findFirst({
-      where: { brokerageId, userId, status: 'ACTIVE' },
-      select: { id: true },
-    }),
-  ]);
+  // PLATFORM-SCOPE: vínculo de carteira do usuário nesta corretora (filtro explícito)
+  const { agentId, producerId } = await findPortfolioLinks(basePrisma, brokerageId, userId);
 
   return {
     requestId,
@@ -63,8 +55,8 @@ export async function resolveUserContext(input: ResolveUserContextInput): Promis
     userId,
     brokerageId,
     role,
-    agentId: agent?.id ?? null,
-    producerId: producer?.id ?? null,
+    agentId,
+    producerId,
     isSuperadmin: user.role === 'admin',
     ip: input.ip ?? null,
     userAgent: input.userAgent ?? null,

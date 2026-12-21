@@ -69,21 +69,19 @@ export const DEFAULT_LINES: readonly DefaultLine[] = [
   { code: 'FROTA', name: 'Frota', iofRatePercent: '7.38', coverages: BASIC_ONLY },
 ];
 
-export const DEFAULT_PIPELINE = {
-  name: 'Funil de vendas',
-  stages: [
-    { name: 'Prospecção', color: 'forest-300', kind: 'OPEN' },
-    { name: 'Qualificação', color: 'forest-400', kind: 'OPEN' },
-    { name: 'Cotação', color: 'forest-500', kind: 'OPEN' },
-    { name: 'Proposta enviada', color: 'emerald-400', kind: 'OPEN' },
-    { name: 'Negociação', color: 'emerald-600', kind: 'OPEN' },
-    { name: 'Fechado — ganho', color: 'emerald-500', kind: 'WON' },
-    { name: 'Perdido', color: 'forest-900', kind: 'LOST' },
-  ],
-} as const;
+/** Etapas do funil de vendas (um funil por corretora; D-86). */
+export const DEFAULT_PIPELINE_STAGES = [
+  { name: 'Prospecção', color: 'forest-300', kind: 'OPEN' },
+  { name: 'Qualificação', color: 'forest-400', kind: 'OPEN' },
+  { name: 'Cotação', color: 'forest-500', kind: 'OPEN' },
+  { name: 'Proposta enviada', color: 'emerald-400', kind: 'OPEN' },
+  { name: 'Negociação', color: 'emerald-600', kind: 'OPEN' },
+  { name: 'Fechado — ganho', color: 'emerald-500', kind: 'WON' },
+  { name: 'Perdido', color: 'forest-900', kind: 'LOST' },
+] as const;
 
 /**
- * Cria ramos, coberturas e o pipeline do CRM da corretora.
+ * Cria ramos, coberturas e as etapas do funil do CRM da corretora.
  * PLATFORM-SCOPE: onboarding — transação do cliente base, com brokerageId explícito em cada linha.
  */
 export async function createDefaultData(
@@ -113,19 +111,13 @@ export async function createDefaultData(
     ),
   });
 
-  await tx.pipeline.create({
-    data: {
+  await tx.pipelineStage.createMany({
+    data: DEFAULT_PIPELINE_STAGES.map((stage, index) => ({
       brokerageId,
-      name: DEFAULT_PIPELINE.name,
-      stages: {
-        create: DEFAULT_PIPELINE.stages.map((stage, index) => ({
-          brokerageId,
-          name: stage.name,
-          color: stage.color,
-          kind: stage.kind,
-          position: index,
-        })),
-      },
-    },
+      name: stage.name,
+      color: stage.color,
+      kind: stage.kind,
+      position: index,
+    })),
   });
 }

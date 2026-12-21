@@ -3,6 +3,7 @@
 // brokerageId do contexto, que vem SEMPRE da sessão.
 import {
   isTenantRole,
+  type AssignableRole,
   type MemberResponse,
   type TransferOwnershipBody,
   type UpdateMemberBody,
@@ -24,30 +25,33 @@ import {
   type Page,
   type PaginationQuery,
 } from '../../shared/http/pagination.js';
-import { assertCanAssignRole, assertPortfolioLink, canManageMember } from './member-rules.js';
+import {
+  assertCanAssignRole,
+  assertPortfolioLink,
+  canManageMember,
+  partnerKindFor,
+} from './member-rules.js';
 import * as repo from './members.repository.js';
 
 type Tx = Prisma.TransactionClient;
-type Links = { agentId: string | null; producerId: string | null };
 
 const MEMBER_NOT_FOUND = 'Membro não encontrado.';
 
-function toMemberResponse(row: repo.MemberRow, links: Links): MemberResponse {
+function toMemberResponse(row: repo.MemberRow, partnerId: string | null): MemberResponse {
   return {
     id: row.id,
     userId: row.userId,
     name: row.user.name,
     email: row.user.email,
     role: isTenantRole(row.role) ? row.role : 'staff',
-    agentId: links.agentId,
-    producerId: links.producerId,
+    partnerId,
     createdAt: row.createdAt.toISOString(),
   };
 }
 
 async function withLinks(db: Tx | typeof basePrisma, brokerageId: string, row: repo.MemberRow) {
   const links = await repo.portfolioLinks(db, brokerageId, [row.userId]);
-  return toMemberResponse(row, links.get(row.userId)!);
+  return toMemberResponse(row, links.get(row.userId) ?? null);
 }
 
 export async function list(
@@ -69,46 +73,55 @@ export async function list(
     rows.map((r) => r.userId),
   );
   return buildPage(
-    rows.map((row) => toMemberResponse(row, links.get(row.userId)!)),
+    rows.map((row) => toMemberResponse(row, links.get(row.userId) ?? null)),
     total,
     query,
   );
 }
 
-/** Vincula agente/produtor ao usuário, conferindo que o cadastro existe, está ativo e livre. */
-async function applyPortfolioLink(
+/**
+ * Parceiro que pode ser vinculado a `userId` com o papel `role`: da corretora, ativo, do tipo
+ * do papel e livre (ou já deste usuário). Sem `userId` (convite), precisa estar livre.
+ * Usado por membros e convites.
+ */
+export async function assertPartnerAvailable(
   tx: Tx,
   brokerageId: string,
-  userId: string,
-  input: { agentId?: string | null; producerId?: string | null },
+  input: { role: AssignableRole; partnerId?: string | null; userId?: string },
 ): Promise<void> {
-  if (input.agentId) {
-    const agent = await repo.findLinkableAgent(tx, brokerageId, input.agentId);
-    if (!agent || agent.status !== 'ACTIVE')
-      throw new ValidationError('Agente inválido ou inativo.');
-    if (agent.userId && agent.userId !== userId) {
-      throw new ConflictError('Este agente já está vinculado a outro usuário.');
-    }
-    if (!(await repo.linkAgent(tx, brokerageId, input.agentId, userId))) {
-      throw new ConflictError('Este agente já está vinculado a outro usuário.');
-    }
+  const kind = partnerKindFor(input.role);
+  if (!kind || !input.partnerId) return;
+  const partner = await repo.findPartner(tx, brokerageId, input.partnerId);
+  if (!partner || partner.status !== 'ACTIVE') {
+    throw new ValidationError(
+      kind === 'AGENT' ? 'Agente inválido ou inativo.' : 'Produtor inválido ou inativo.',
+    );
   }
-  if (input.producerId) {
-    const producer = await repo.findLinkableProducer(tx, brokerageId, input.producerId);
-    if (!producer || producer.status !== 'ACTIVE') {
-      throw new ValidationError('Produtor inválido ou inativo.');
-    }
-    if (producer.userId && producer.userId !== userId) {
-      throw new ConflictError('Este produtor já está vinculado a outro usuário.');
-    }
-    if (!(await repo.linkProducer(tx, brokerageId, input.producerId, userId))) {
-      throw new ConflictError('Este produtor já está vinculado a outro usuário.');
-    }
+  if (partner.kind !== kind) {
+    throw new ValidationError(
+      kind === 'AGENT'
+        ? 'Para o papel Agente, informe um cadastro de agente.'
+        : 'Para o papel Produtor, informe um cadastro de produtor.',
+    );
+  }
+  if (partner.userId && partner.userId !== input.userId) {
+    throw new ConflictError('Este cadastro já está vinculado a outro usuário.');
   }
 }
 
-/** Usado também pelo aceite de convite: mesmo conjunto de verificações. */
-export const linkPortfolio = applyPortfolioLink;
+/** Vincula o parceiro do papel ao usuário (membros e aceite de convite). */
+export async function linkPortfolio(
+  tx: Tx,
+  brokerageId: string,
+  userId: string,
+  input: { role: AssignableRole; partnerId?: string | null },
+): Promise<void> {
+  if (!partnerKindFor(input.role) || !input.partnerId) return;
+  await assertPartnerAvailable(tx, brokerageId, { ...input, userId });
+  if (!(await repo.linkPartner(tx, brokerageId, input.partnerId, userId))) {
+    throw new ConflictError('Este cadastro já está vinculado a outro usuário.');
+  }
+}
 
 export async function updateRole(
   ctx: RequestContext,
@@ -135,15 +148,13 @@ export async function updateRole(
     }
     assertCanAssignRole(ctx, input.role);
 
-    const before = (await repo.portfolioLinks(tx, ctx.brokerageId, [target.userId])).get(
-      target.userId,
-    )!;
+    const beforePartnerId =
+      (await repo.portfolioLinks(tx, ctx.brokerageId, [target.userId])).get(target.userId) ?? null;
     // Sai de agente/produtor (ou troca o cadastro vinculado): desfaz o vínculo anterior.
-    await repo.unlinkPortfolio(tx, ctx.brokerageId, target.userId, {
-      agent: Boolean(before.agentId) && before.agentId !== (input.agentId ?? null),
-      producer: Boolean(before.producerId) && before.producerId !== (input.producerId ?? null),
-    });
-    await applyPortfolioLink(tx, ctx.brokerageId, target.userId, input);
+    if (beforePartnerId && beforePartnerId !== (input.partnerId ?? null)) {
+      await repo.unlinkPartner(tx, ctx.brokerageId, target.userId);
+    }
+    await linkPortfolio(tx, ctx.brokerageId, target.userId, input);
     const updated = await repo.updateRole(tx, ctx.brokerageId, memberId, input.role);
     const after = await withLinks(tx, ctx.brokerageId, updated);
 
@@ -151,8 +162,8 @@ export async function updateRole(
       action: 'member.update_role',
       entityType: 'member',
       entityId: memberId,
-      before: { role: target.role, ...before },
-      after: { role: after.role, agentId: after.agentId, producerId: after.producerId },
+      before: { role: target.role, partnerId: beforePartnerId },
+      after: { role: after.role, partnerId: after.partnerId },
     });
     return after;
   });
@@ -177,7 +188,7 @@ export async function transferOwnership(
     }
 
     // O novo dono deixa de ser agente/produtor: o escopo de carteira não se aplica ao owner.
-    await repo.unlinkPortfolio(tx, ctx.brokerageId, target.userId, { agent: true, producer: true });
+    await repo.unlinkPartner(tx, ctx.brokerageId, target.userId);
     const newOwner = await repo.updateRole(tx, ctx.brokerageId, target.id, 'owner');
     await repo.updateRole(tx, ctx.brokerageId, current.id, 'admin');
 
@@ -188,7 +199,7 @@ export async function transferOwnership(
       before: { ownerMemberId: current.id, targetRole: target.role },
       after: { ownerMemberId: target.id, previousOwnerRole: 'admin' },
     });
-    return toMemberResponse(newOwner, { agentId: null, producerId: null });
+    return toMemberResponse(newOwner, null);
   });
 }
 
@@ -211,10 +222,9 @@ export async function remove(ctx: RequestContext, memberId: string): Promise<voi
       throw new ForbiddenError('Seu papel não permite remover este membro.');
     }
 
-    const links = (await repo.portfolioLinks(tx, ctx.brokerageId, [target.userId])).get(
-      target.userId,
-    )!;
-    await repo.unlinkPortfolio(tx, ctx.brokerageId, target.userId, { agent: true, producer: true });
+    const partnerId =
+      (await repo.portfolioLinks(tx, ctx.brokerageId, [target.userId])).get(target.userId) ?? null;
+    await repo.unlinkPartner(tx, ctx.brokerageId, target.userId);
     await repo.deleteMember(tx, ctx.brokerageId, memberId);
     await repo.clearActiveBrokerage(tx, ctx.brokerageId, target.userId);
 
@@ -222,7 +232,7 @@ export async function remove(ctx: RequestContext, memberId: string): Promise<voi
       action: 'member.remove',
       entityType: 'member',
       entityId: memberId,
-      before: { userId: target.userId, email: target.user.email, role: target.role, ...links },
+      before: { userId: target.userId, email: target.user.email, role: target.role, partnerId },
     });
   });
 }

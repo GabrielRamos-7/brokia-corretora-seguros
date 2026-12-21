@@ -12,8 +12,7 @@ export const invitationSelect = {
   role: true,
   status: true,
   expiresAt: true,
-  agentId: true,
-  producerId: true,
+  partnerId: true,
   createdAt: true,
   inviter: { select: { id: true, name: true } },
 } as const satisfies Prisma.InvitationSelect;

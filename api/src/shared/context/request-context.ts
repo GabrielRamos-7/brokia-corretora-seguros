@@ -10,8 +10,8 @@ export interface RequestContext {
   userId: string | null; // null somente quando actor = 'system'
   brokerageId: string; // SEMPRE da sessão (ou do payload do job)
   role: TenantRole | 'system';
-  agentId: string | null; // Agent vinculado ao usuário (papel agent)
-  producerId: string | null; // Producer vinculado ao usuário (papel producer)
+  agentId: string | null; // Partner AGENT vinculado ao usuário (papel agent)
+  producerId: string | null; // Partner PRODUCER vinculado ao usuário (papel producer)
   isSuperadmin: boolean;
   ip: string | null;
   userAgent: string | null;

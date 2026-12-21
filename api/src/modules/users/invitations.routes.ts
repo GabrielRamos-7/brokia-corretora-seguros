@@ -43,7 +43,7 @@ export const invitationsRoutes: FastifyPluginAsyncZod = async (app) => {
         tags: [TAG],
         summary: 'Convidar alguém para a corretora',
         description:
-          'Owner convida qualquer papel exceto owner; admin convida manager, staff, agent e producer. `agent`/`producer` exigem um cadastro ativo e sem usuário. Validade de 7 dias.',
+          'Owner convida qualquer papel exceto owner; admin convida manager, staff, agent e producer. `agent` e `producer` exigem `partnerId`: cadastro de agente ou produtor (do tipo do papel), ativo e sem usuário. Validade de 7 dias.',
         body: createInvitationBodySchema,
         response: { 201: invitationResponseSchema },
       },

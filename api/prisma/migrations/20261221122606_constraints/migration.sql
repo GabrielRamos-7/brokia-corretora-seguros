@@ -28,8 +28,6 @@ ALTER TABLE commissions ADD CONSTRAINT commissions_sign CHECK (
 ALTER TABLE commission_splits ADD CONSTRAINT splits_sign CHECK (
   (kind = 'REGULAR' AND amount >= 0) OR (kind = 'REVERSAL' AND amount <= 0)
 );
--- Beneficiário coerente
-ALTER TABLE commission_splits ADD CONSTRAINT splits_beneficiary CHECK (
-  (beneficiary_type = 'AGENT' AND agent_id IS NOT NULL AND producer_id IS NULL) OR
-  (beneficiary_type = 'PRODUCER' AND producer_id IS NOT NULL AND agent_id IS NULL)
-);
+-- Parceiros: só PRODUCER tem agente acima, e PRODUCER é pessoa física
+ALTER TABLE partners ADD CONSTRAINT partners_parent CHECK (parent_id IS NULL OR kind = 'PRODUCER');
+ALTER TABLE partners ADD CONSTRAINT partners_producer_individual CHECK (kind <> 'PRODUCER' OR type = 'INDIVIDUAL');

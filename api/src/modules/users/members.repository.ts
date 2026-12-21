@@ -65,82 +65,40 @@ export function updateRole(db: Db, brokerageId: string, memberId: string, role: 
   });
 }
 
-/** Agentes e produtores vinculados aos usuários, nesta corretora. */
+/** Parceiro (agente ou produtor) vinculado a cada usuário, nesta corretora. */
 export async function portfolioLinks(db: Db, brokerageId: string, userIds: readonly string[]) {
-  if (userIds.length === 0)
-    return new Map<string, { agentId: string | null; producerId: string | null }>();
-  const [agents, producers] = await Promise.all([
-    db.agent.findMany({
-      where: { brokerageId, userId: { in: [...userIds] } },
-      select: { id: true, userId: true },
-    }),
-    db.producer.findMany({
-      where: { brokerageId, userId: { in: [...userIds] } },
-      select: { id: true, userId: true },
-    }),
-  ]);
-  const links = new Map<string, { agentId: string | null; producerId: string | null }>();
-  for (const userId of userIds) links.set(userId, { agentId: null, producerId: null });
-  for (const a of agents) if (a.userId) links.get(a.userId)!.agentId = a.id;
-  for (const p of producers) if (p.userId) links.get(p.userId)!.producerId = p.id;
+  const links = new Map<string, string | null>(userIds.map((userId) => [userId, null]));
+  if (userIds.length === 0) return links;
+  const partners = await db.partner.findMany({
+    where: { brokerageId, userId: { in: [...userIds] } },
+    select: { id: true, userId: true },
+  });
+  for (const p of partners) if (p.userId) links.set(p.userId, p.id);
   return links;
 }
 
-/** Agente ativo da corretora, livre ou já vinculado a este usuário? */
-export function findLinkableAgent(db: Db, brokerageId: string, agentId: string) {
-  return db.agent.findFirst({
-    where: { id: agentId, brokerageId },
-    select: { id: true, status: true, userId: true },
-  });
-}
-
-export function findLinkableProducer(db: Db, brokerageId: string, producerId: string) {
-  return db.producer.findFirst({
-    where: { id: producerId, brokerageId },
-    select: { id: true, status: true, userId: true },
+export function findPartner(db: Db, brokerageId: string, partnerId: string) {
+  return db.partner.findFirst({
+    where: { id: partnerId, brokerageId },
+    select: { id: true, kind: true, status: true, userId: true },
   });
 }
 
 /**
- * Vincula agente/produtor ao usuário só se continuar ativo e livre (ou já dele). Devolve false
+ * Vincula o parceiro ao usuário só se continuar ativo e livre (ou já dele). Devolve false
  * quando outro usuário ganhou o vínculo no meio tempo.
  */
-export async function linkAgent(db: Db, brokerageId: string, agentId: string, userId: string) {
-  const { count } = await db.agent.updateMany({
-    where: { id: agentId, brokerageId, status: 'ACTIVE', OR: [{ userId: null }, { userId }] },
+export async function linkPartner(db: Db, brokerageId: string, partnerId: string, userId: string) {
+  const { count } = await db.partner.updateMany({
+    where: { id: partnerId, brokerageId, status: 'ACTIVE', OR: [{ userId: null }, { userId }] },
     data: { userId },
   });
   return count === 1;
 }
 
-export async function linkProducer(
-  db: Db,
-  brokerageId: string,
-  producerId: string,
-  userId: string,
-) {
-  const { count } = await db.producer.updateMany({
-    where: { id: producerId, brokerageId, status: 'ACTIVE', OR: [{ userId: null }, { userId }] },
-    data: { userId },
-  });
-  return count === 1;
-}
-
-/** Desfaz vínculos de agente e/ou produtor do usuário nesta corretora. */
-export async function unlinkPortfolio(
-  db: Db,
-  brokerageId: string,
-  userId: string,
-  which: { agent: boolean; producer: boolean },
-) {
-  await Promise.all([
-    which.agent
-      ? db.agent.updateMany({ where: { brokerageId, userId }, data: { userId: null } })
-      : null,
-    which.producer
-      ? db.producer.updateMany({ where: { brokerageId, userId }, data: { userId: null } })
-      : null,
-  ]);
+/** Desfaz o vínculo de carteira do usuário nesta corretora. */
+export async function unlinkPartner(db: Db, brokerageId: string, userId: string) {
+  await db.partner.updateMany({ where: { brokerageId, userId }, data: { userId: null } });
 }
 
 export function deleteMember(db: Db, brokerageId: string, memberId: string) {

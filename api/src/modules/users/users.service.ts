@@ -1,6 +1,7 @@
 // Perfil do usuário autenticado (PRD, seções 8.2 e 9.3). Sem dependência do Fastify.
 import { isTenantRole, permissionsFor, type PermissionMap } from '@brokia/shared';
 import { audit } from '../../shared/audit/audit.service.js';
+import { findPortfolioLinks } from '../../shared/auth/portfolio-links.js';
 import { basePrisma } from '../../shared/db/base-prisma.js';
 import { UnauthenticatedError } from '../../shared/errors/domain-errors.js';
 import * as repo from './users.repository.js';
@@ -55,7 +56,7 @@ export async function getMe(actor: SessionActor): Promise<MeResponse> {
   let permissions: PermissionMap = {};
   if (active && role && active.brokerage.status === 'ACTIVE') {
     // PLATFORM-SCOPE: vínculos do próprio usuário, filtrados pela corretora ativa da sessão
-    ({ agentId, producerId } = await repo.findPortfolioLinks(
+    ({ agentId, producerId } = await findPortfolioLinks(
       basePrisma,
       active.brokerage.id,
       actor.userId,

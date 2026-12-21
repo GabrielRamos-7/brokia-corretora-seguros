@@ -207,8 +207,7 @@ export const auth = betterAuth({
         invitation: {
           fields: { organizationId: 'brokerageId' },
           additionalFields: {
-            agentId: { type: 'string', required: false, input: true },
-            producerId: { type: 'string', required: false, input: true },
+            partnerId: { type: 'string', required: false, input: false },
           },
         },
         session: {

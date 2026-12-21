@@ -18,6 +18,7 @@ const config = withMermaid(
           items: [
             { text: 'Visão de serviços', link: '/architecture/overview' },
             { text: 'Camadas da API', link: '/architecture/layers' },
+            { text: 'Modelo de dados', link: '/architecture/data-model' },
             { text: 'Multi-tenant', link: '/architecture/multi-tenant' },
             { text: 'Filas e jobs', link: '/architecture/queues' },
             { text: 'Autenticação e permissões', link: '/architecture/auth' },

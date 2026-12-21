@@ -34,18 +34,3 @@ export function listMemberships(db: Db, userId: string) {
     },
   });
 }
-
-/** Vínculos ativos de agente e produtor do usuário em uma corretora. */
-export async function findPortfolioLinks(db: Db, brokerageId: string, userId: string) {
-  const [agent, producer] = await Promise.all([
-    db.agent.findFirst({
-      where: { brokerageId, userId, status: 'ACTIVE' },
-      select: { id: true },
-    }),
-    db.producer.findFirst({
-      where: { brokerageId, userId, status: 'ACTIVE' },
-      select: { id: true },
-    }),
-  ]);
-  return { agentId: agent?.id ?? null, producerId: producer?.id ?? null };
-}

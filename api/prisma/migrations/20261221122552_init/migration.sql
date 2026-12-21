@@ -8,6 +8,9 @@ CREATE TYPE "PlanCode" AS ENUM ('FREE', 'PRO', 'ENTERPRISE');
 CREATE TYPE "PersonType" AS ENUM ('INDIVIDUAL', 'COMPANY');
 
 -- CreateEnum
+CREATE TYPE "PartnerKind" AS ENUM ('AGENT', 'PRODUCER');
+
+-- CreateEnum
 CREATE TYPE "RecordStatus" AS ENUM ('ACTIVE', 'INACTIVE');
 
 -- CreateEnum
@@ -47,22 +50,19 @@ CREATE TYPE "CommissionKind" AS ENUM ('REGULAR', 'REVERSAL');
 CREATE TYPE "CommissionStatus" AS ENUM ('PENDING', 'SETTLED', 'CANCELLED');
 
 -- CreateEnum
-CREATE TYPE "SplitBeneficiaryType" AS ENUM ('AGENT', 'PRODUCER');
-
--- CreateEnum
 CREATE TYPE "SplitStatus" AS ENUM ('PENDING', 'PAID', 'REVERSED');
 
 -- CreateEnum
 CREATE TYPE "StageKind" AS ENUM ('OPEN', 'WON', 'LOST');
 
 -- CreateEnum
-CREATE TYPE "DealStatus" AS ENUM ('OPEN', 'WON', 'LOST');
-
--- CreateEnum
 CREATE TYPE "DealActivityType" AS ENUM ('NOTE', 'CALL', 'EMAIL', 'MEETING', 'TASK');
 
 -- CreateEnum
 CREATE TYPE "AttachmentOwnerType" AS ENUM ('CLIENT', 'PROPOSAL', 'POLICY', 'CLAIM');
+
+-- CreateEnum
+CREATE TYPE "AiSummaryEntity" AS ENUM ('CLIENT', 'PROPOSAL', 'POLICY', 'CLAIM', 'DEAL');
 
 -- CreateEnum
 CREATE TYPE "AiSummaryStatus" AS ENUM ('PENDING', 'PROCESSING', 'COMPLETED', 'FAILED');
@@ -197,8 +197,7 @@ CREATE TABLE "invitations" (
     "status" TEXT NOT NULL,
     "expires_at" TIMESTAMP(3) NOT NULL,
     "inviter_id" TEXT NOT NULL,
-    "agent_id" TEXT,
-    "producer_id" TEXT,
+    "partner_id" TEXT,
     "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updated_at" TIMESTAMP(3) NOT NULL,
 
@@ -241,12 +240,6 @@ CREATE TABLE "clients" (
     "producer_id" TEXT,
     "status" "RecordStatus" NOT NULL DEFAULT 'ACTIVE',
     "notes" TEXT,
-    "ai_summary" TEXT,
-    "ai_summary_status" "AiSummaryStatus",
-    "ai_summary_error" TEXT,
-    "ai_summary_requested_at" TIMESTAMP(3),
-    "ai_summary_requested_by_id" TEXT,
-    "ai_summary_generated_at" TIMESTAMP(3),
     "created_by_id" TEXT,
     "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updated_at" TIMESTAMP(3) NOT NULL,
@@ -306,30 +299,12 @@ CREATE TABLE "coverages" (
 );
 
 -- CreateTable
-CREATE TABLE "agents" (
+CREATE TABLE "partners" (
     "id" TEXT NOT NULL,
     "brokerage_id" TEXT NOT NULL,
+    "kind" "PartnerKind" NOT NULL,
+    "parent_id" TEXT,
     "type" "PersonType" NOT NULL,
-    "name" TEXT NOT NULL,
-    "document" VARCHAR(14),
-    "email" TEXT,
-    "phone" TEXT,
-    "user_id" TEXT,
-    "commission_share_percent" DECIMAL(5,2) NOT NULL DEFAULT 0,
-    "pix_key" TEXT,
-    "status" "RecordStatus" NOT NULL DEFAULT 'ACTIVE',
-    "notes" TEXT,
-    "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    "updated_at" TIMESTAMP(3) NOT NULL,
-
-    CONSTRAINT "agents_pkey" PRIMARY KEY ("id")
-);
-
--- CreateTable
-CREATE TABLE "producers" (
-    "id" TEXT NOT NULL,
-    "brokerage_id" TEXT NOT NULL,
-    "agent_id" TEXT,
     "name" TEXT NOT NULL,
     "document" VARCHAR(14),
     "email" TEXT,
@@ -343,7 +318,7 @@ CREATE TABLE "producers" (
     "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updated_at" TIMESTAMP(3) NOT NULL,
 
-    CONSTRAINT "producers_pkey" PRIMARY KEY ("id")
+    CONSTRAINT "partners_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
@@ -394,12 +369,6 @@ CREATE TABLE "proposals" (
     "rejection_reason" TEXT,
     "cancellation_reason" TEXT,
     "notes" TEXT,
-    "ai_summary" TEXT,
-    "ai_summary_status" "AiSummaryStatus",
-    "ai_summary_error" TEXT,
-    "ai_summary_requested_at" TIMESTAMP(3),
-    "ai_summary_requested_by_id" TEXT,
-    "ai_summary_generated_at" TIMESTAMP(3),
     "created_by_id" TEXT,
     "deleted_at" TIMESTAMP(3),
     "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -414,6 +383,7 @@ CREATE TABLE "proposal_items" (
     "brokerage_id" TEXT NOT NULL,
     "proposal_id" TEXT NOT NULL,
     "covered_item_id" TEXT NOT NULL,
+    "coverages" JSONB NOT NULL,
     "notes" TEXT,
     "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updated_at" TIMESTAMP(3) NOT NULL,
@@ -422,27 +392,11 @@ CREATE TABLE "proposal_items" (
 );
 
 -- CreateTable
-CREATE TABLE "proposal_item_coverages" (
-    "id" TEXT NOT NULL,
-    "brokerage_id" TEXT NOT NULL,
-    "proposal_item_id" TEXT NOT NULL,
-    "coverage_id" TEXT NOT NULL,
-    "insured_amount" DECIMAL(14,2) NOT NULL,
-    "deductible_amount" DECIMAL(14,2),
-    "premium_amount" DECIMAL(14,2),
-    "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    "updated_at" TIMESTAMP(3) NOT NULL,
-
-    CONSTRAINT "proposal_item_coverages_pkey" PRIMARY KEY ("id")
-);
-
--- CreateTable
 CREATE TABLE "policies" (
     "id" TEXT NOT NULL,
     "brokerage_id" TEXT NOT NULL,
     "policy_number" TEXT NOT NULL,
     "proposal_id" TEXT NOT NULL,
-    "previous_policy_id" TEXT,
     "client_id" TEXT NOT NULL,
     "insurer_id" TEXT NOT NULL,
     "line_id" TEXT NOT NULL,
@@ -466,12 +420,6 @@ CREATE TABLE "policies" (
     "refund_net_premium" DECIMAL(14,2),
     "cancelled_at" TIMESTAMP(3),
     "notes" TEXT,
-    "ai_summary" TEXT,
-    "ai_summary_status" "AiSummaryStatus",
-    "ai_summary_error" TEXT,
-    "ai_summary_requested_at" TIMESTAMP(3),
-    "ai_summary_requested_by_id" TEXT,
-    "ai_summary_generated_at" TIMESTAMP(3),
     "created_by_id" TEXT,
     "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updated_at" TIMESTAMP(3) NOT NULL,
@@ -486,6 +434,7 @@ CREATE TABLE "policy_items" (
     "policy_id" TEXT NOT NULL,
     "covered_item_id" TEXT NOT NULL,
     "status" "PolicyItemStatus" NOT NULL DEFAULT 'ACTIVE',
+    "coverages" JSONB NOT NULL,
     "included_at" DATE NOT NULL,
     "excluded_at" DATE,
     "included_by_endorsement_id" TEXT,
@@ -494,21 +443,6 @@ CREATE TABLE "policy_items" (
     "updated_at" TIMESTAMP(3) NOT NULL,
 
     CONSTRAINT "policy_items_pkey" PRIMARY KEY ("id")
-);
-
--- CreateTable
-CREATE TABLE "policy_item_coverages" (
-    "id" TEXT NOT NULL,
-    "brokerage_id" TEXT NOT NULL,
-    "policy_item_id" TEXT NOT NULL,
-    "coverage_id" TEXT NOT NULL,
-    "insured_amount" DECIMAL(14,2) NOT NULL,
-    "deductible_amount" DECIMAL(14,2),
-    "premium_amount" DECIMAL(14,2),
-    "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    "updated_at" TIMESTAMP(3) NOT NULL,
-
-    CONSTRAINT "policy_item_coverages_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
@@ -580,12 +514,6 @@ CREATE TABLE "claims" (
     "paid_date" DATE,
     "denied_reason" TEXT,
     "closed_at" TIMESTAMP(3),
-    "ai_summary" TEXT,
-    "ai_summary_status" "AiSummaryStatus",
-    "ai_summary_error" TEXT,
-    "ai_summary_requested_at" TIMESTAMP(3),
-    "ai_summary_requested_by_id" TEXT,
-    "ai_summary_generated_at" TIMESTAMP(3),
     "created_by_id" TEXT,
     "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updated_at" TIMESTAMP(3) NOT NULL,
@@ -603,7 +531,6 @@ CREATE TABLE "claim_history" (
     "note" TEXT,
     "user_id" TEXT,
     "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    "updated_at" TIMESTAMP(3) NOT NULL,
 
     CONSTRAINT "claim_history_pkey" PRIMARY KEY ("id")
 );
@@ -613,7 +540,6 @@ CREATE TABLE "renewals" (
     "id" TEXT NOT NULL,
     "brokerage_id" TEXT NOT NULL,
     "previous_policy_id" TEXT NOT NULL,
-    "new_policy_id" TEXT,
     "status" "RenewalStatus" NOT NULL DEFAULT 'PENDING',
     "due_date" DATE NOT NULL,
     "assigned_to_user_id" TEXT,
@@ -636,9 +562,6 @@ CREATE TABLE "commissions" (
     "policy_id" TEXT NOT NULL,
     "installment_id" TEXT,
     "endorsement_id" TEXT,
-    "insurer_id" TEXT NOT NULL,
-    "agent_id" TEXT,
-    "producer_id" TEXT,
     "base_amount" DECIMAL(14,2) NOT NULL,
     "rate_percent" DECIMAL(5,2) NOT NULL,
     "amount" DECIMAL(14,2) NOT NULL,
@@ -658,9 +581,7 @@ CREATE TABLE "commission_splits" (
     "id" TEXT NOT NULL,
     "brokerage_id" TEXT NOT NULL,
     "commission_id" TEXT NOT NULL,
-    "beneficiary_type" "SplitBeneficiaryType" NOT NULL,
-    "agent_id" TEXT,
-    "producer_id" TEXT,
+    "partner_id" TEXT NOT NULL,
     "kind" "CommissionKind" NOT NULL,
     "share_percent" DECIMAL(5,2) NOT NULL,
     "amount" DECIMAL(14,2) NOT NULL,
@@ -676,21 +597,9 @@ CREATE TABLE "commission_splits" (
 );
 
 -- CreateTable
-CREATE TABLE "pipelines" (
-    "id" TEXT NOT NULL,
-    "brokerage_id" TEXT NOT NULL,
-    "name" TEXT NOT NULL,
-    "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    "updated_at" TIMESTAMP(3) NOT NULL,
-
-    CONSTRAINT "pipelines_pkey" PRIMARY KEY ("id")
-);
-
--- CreateTable
 CREATE TABLE "pipeline_stages" (
     "id" TEXT NOT NULL,
     "brokerage_id" TEXT NOT NULL,
-    "pipeline_id" TEXT NOT NULL,
     "name" TEXT NOT NULL,
     "color" TEXT NOT NULL,
     "position" INTEGER NOT NULL,
@@ -705,7 +614,6 @@ CREATE TABLE "pipeline_stages" (
 CREATE TABLE "deals" (
     "id" TEXT NOT NULL,
     "brokerage_id" TEXT NOT NULL,
-    "pipeline_id" TEXT NOT NULL,
     "stage_id" TEXT NOT NULL,
     "position" INTEGER NOT NULL,
     "title" TEXT NOT NULL,
@@ -720,17 +628,10 @@ CREATE TABLE "deals" (
     "owner_user_id" TEXT,
     "agent_id" TEXT,
     "producer_id" TEXT,
-    "status" "DealStatus" NOT NULL DEFAULT 'OPEN',
     "won_at" TIMESTAMP(3),
     "lost_at" TIMESTAMP(3),
     "lost_reason" TEXT,
     "notes" TEXT,
-    "ai_summary" TEXT,
-    "ai_summary_status" "AiSummaryStatus",
-    "ai_summary_error" TEXT,
-    "ai_summary_requested_at" TIMESTAMP(3),
-    "ai_summary_requested_by_id" TEXT,
-    "ai_summary_generated_at" TIMESTAMP(3),
     "created_by_id" TEXT,
     "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updated_at" TIMESTAMP(3) NOT NULL,
@@ -842,9 +743,26 @@ CREATE TABLE "chat_messages" (
     "output_tokens" INTEGER,
     "error_message" TEXT,
     "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    "updated_at" TIMESTAMP(3) NOT NULL,
 
     CONSTRAINT "chat_messages_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "ai_summaries" (
+    "id" TEXT NOT NULL,
+    "brokerage_id" TEXT NOT NULL,
+    "entity_type" "AiSummaryEntity" NOT NULL,
+    "entity_id" TEXT NOT NULL,
+    "status" "AiSummaryStatus" NOT NULL,
+    "content" TEXT,
+    "error" TEXT,
+    "requested_at" TIMESTAMP(3),
+    "requested_by_id" TEXT,
+    "generated_at" TIMESTAMP(3),
+    "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updated_at" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "ai_summaries_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
@@ -861,7 +779,6 @@ CREATE TABLE "audit_logs" (
     "user_agent" TEXT,
     "request_id" TEXT,
     "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    "updated_at" TIMESTAMP(3) NOT NULL,
 
     CONSTRAINT "audit_logs_pkey" PRIMARY KEY ("id")
 );
@@ -906,9 +823,6 @@ CREATE INDEX "brokerages_plan_idx" ON "brokerages"("plan");
 CREATE INDEX "brokerages_created_at_idx" ON "brokerages"("created_at");
 
 -- CreateIndex
-CREATE INDEX "members_brokerage_id_idx" ON "members"("brokerage_id");
-
--- CreateIndex
 CREATE INDEX "members_user_id_idx" ON "members"("user_id");
 
 -- CreateIndex
@@ -924,19 +838,10 @@ CREATE INDEX "invitations_email_idx" ON "invitations"("email");
 CREATE INDEX "invitations_status_idx" ON "invitations"("status");
 
 -- CreateIndex
-CREATE INDEX "brokerage_sequences_brokerage_id_idx" ON "brokerage_sequences"("brokerage_id");
-
--- CreateIndex
 CREATE UNIQUE INDEX "brokerage_sequences_brokerage_id_key_key" ON "brokerage_sequences"("brokerage_id", "key");
 
 -- CreateIndex
-CREATE INDEX "clients_brokerage_id_idx" ON "clients"("brokerage_id");
-
--- CreateIndex
 CREATE INDEX "clients_brokerage_id_name_idx" ON "clients"("brokerage_id", "name");
-
--- CreateIndex
-CREATE INDEX "clients_brokerage_id_type_idx" ON "clients"("brokerage_id", "type");
 
 -- CreateIndex
 CREATE INDEX "clients_brokerage_id_status_idx" ON "clients"("brokerage_id", "status");
@@ -951,9 +856,6 @@ CREATE INDEX "clients_brokerage_id_created_at_idx" ON "clients"("brokerage_id", 
 CREATE UNIQUE INDEX "clients_brokerage_id_document_key" ON "clients"("brokerage_id", "document");
 
 -- CreateIndex
-CREATE INDEX "insurers_brokerage_id_idx" ON "insurers"("brokerage_id");
-
--- CreateIndex
 CREATE INDEX "insurers_brokerage_id_status_idx" ON "insurers"("brokerage_id", "status");
 
 -- CreateIndex
@@ -961,9 +863,6 @@ CREATE UNIQUE INDEX "insurers_brokerage_id_name_key" ON "insurers"("brokerage_id
 
 -- CreateIndex
 CREATE UNIQUE INDEX "insurers_brokerage_id_cnpj_key" ON "insurers"("brokerage_id", "cnpj");
-
--- CreateIndex
-CREATE INDEX "insurance_lines_brokerage_id_idx" ON "insurance_lines"("brokerage_id");
 
 -- CreateIndex
 CREATE INDEX "insurance_lines_brokerage_id_status_idx" ON "insurance_lines"("brokerage_id", "status");
@@ -975,52 +874,22 @@ CREATE UNIQUE INDEX "insurance_lines_brokerage_id_code_key" ON "insurance_lines"
 CREATE UNIQUE INDEX "insurance_lines_brokerage_id_name_key" ON "insurance_lines"("brokerage_id", "name");
 
 -- CreateIndex
-CREATE INDEX "coverages_brokerage_id_idx" ON "coverages"("brokerage_id");
-
--- CreateIndex
-CREATE INDEX "coverages_brokerage_id_line_id_idx" ON "coverages"("brokerage_id", "line_id");
-
--- CreateIndex
 CREATE INDEX "coverages_brokerage_id_status_idx" ON "coverages"("brokerage_id", "status");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "coverages_brokerage_id_line_id_code_key" ON "coverages"("brokerage_id", "line_id", "code");
 
 -- CreateIndex
-CREATE INDEX "agents_brokerage_id_idx" ON "agents"("brokerage_id");
+CREATE INDEX "partners_brokerage_id_kind_name_idx" ON "partners"("brokerage_id", "kind", "name");
 
 -- CreateIndex
-CREATE INDEX "agents_brokerage_id_status_idx" ON "agents"("brokerage_id", "status");
+CREATE INDEX "partners_brokerage_id_parent_id_idx" ON "partners"("brokerage_id", "parent_id");
 
 -- CreateIndex
-CREATE INDEX "agents_brokerage_id_name_idx" ON "agents"("brokerage_id", "name");
+CREATE UNIQUE INDEX "partners_brokerage_id_document_key" ON "partners"("brokerage_id", "document");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "agents_brokerage_id_document_key" ON "agents"("brokerage_id", "document");
-
--- CreateIndex
-CREATE UNIQUE INDEX "agents_brokerage_id_user_id_key" ON "agents"("brokerage_id", "user_id");
-
--- CreateIndex
-CREATE INDEX "producers_brokerage_id_idx" ON "producers"("brokerage_id");
-
--- CreateIndex
-CREATE INDEX "producers_brokerage_id_agent_id_idx" ON "producers"("brokerage_id", "agent_id");
-
--- CreateIndex
-CREATE INDEX "producers_brokerage_id_status_idx" ON "producers"("brokerage_id", "status");
-
--- CreateIndex
-CREATE INDEX "producers_brokerage_id_name_idx" ON "producers"("brokerage_id", "name");
-
--- CreateIndex
-CREATE UNIQUE INDEX "producers_brokerage_id_document_key" ON "producers"("brokerage_id", "document");
-
--- CreateIndex
-CREATE UNIQUE INDEX "producers_brokerage_id_user_id_key" ON "producers"("brokerage_id", "user_id");
-
--- CreateIndex
-CREATE INDEX "covered_items_brokerage_id_idx" ON "covered_items"("brokerage_id");
+CREATE UNIQUE INDEX "partners_brokerage_id_user_id_key" ON "partners"("brokerage_id", "user_id");
 
 -- CreateIndex
 CREATE INDEX "covered_items_brokerage_id_client_id_idx" ON "covered_items"("brokerage_id", "client_id");
@@ -1036,9 +905,6 @@ CREATE UNIQUE INDEX "proposals_renewal_id_key" ON "proposals"("renewal_id");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "proposals_deal_id_key" ON "proposals"("deal_id");
-
--- CreateIndex
-CREATE INDEX "proposals_brokerage_id_idx" ON "proposals"("brokerage_id");
 
 -- CreateIndex
 CREATE INDEX "proposals_brokerage_id_status_idx" ON "proposals"("brokerage_id", "status");
@@ -1068,13 +934,7 @@ CREATE INDEX "proposals_brokerage_id_valid_until_idx" ON "proposals"("brokerage_
 CREATE INDEX "proposals_brokerage_id_created_at_idx" ON "proposals"("brokerage_id", "created_at");
 
 -- CreateIndex
-CREATE INDEX "proposals_brokerage_id_deleted_at_idx" ON "proposals"("brokerage_id", "deleted_at");
-
--- CreateIndex
 CREATE UNIQUE INDEX "proposals_brokerage_id_number_key" ON "proposals"("brokerage_id", "number");
-
--- CreateIndex
-CREATE INDEX "proposal_items_brokerage_id_idx" ON "proposal_items"("brokerage_id");
 
 -- CreateIndex
 CREATE INDEX "proposal_items_brokerage_id_covered_item_id_idx" ON "proposal_items"("brokerage_id", "covered_item_id");
@@ -1083,22 +943,7 @@ CREATE INDEX "proposal_items_brokerage_id_covered_item_id_idx" ON "proposal_item
 CREATE UNIQUE INDEX "proposal_items_proposal_id_covered_item_id_key" ON "proposal_items"("proposal_id", "covered_item_id");
 
 -- CreateIndex
-CREATE INDEX "proposal_item_coverages_brokerage_id_idx" ON "proposal_item_coverages"("brokerage_id");
-
--- CreateIndex
-CREATE INDEX "proposal_item_coverages_brokerage_id_coverage_id_idx" ON "proposal_item_coverages"("brokerage_id", "coverage_id");
-
--- CreateIndex
-CREATE UNIQUE INDEX "proposal_item_coverages_proposal_item_id_coverage_id_key" ON "proposal_item_coverages"("proposal_item_id", "coverage_id");
-
--- CreateIndex
 CREATE UNIQUE INDEX "policies_proposal_id_key" ON "policies"("proposal_id");
-
--- CreateIndex
-CREATE UNIQUE INDEX "policies_previous_policy_id_key" ON "policies"("previous_policy_id");
-
--- CreateIndex
-CREATE INDEX "policies_brokerage_id_idx" ON "policies"("brokerage_id");
 
 -- CreateIndex
 CREATE INDEX "policies_brokerage_id_status_idx" ON "policies"("brokerage_id", "status");
@@ -1131,12 +976,6 @@ CREATE INDEX "policies_brokerage_id_issue_date_idx" ON "policies"("brokerage_id"
 CREATE UNIQUE INDEX "policies_brokerage_id_policy_number_key" ON "policies"("brokerage_id", "policy_number");
 
 -- CreateIndex
-CREATE INDEX "policy_items_brokerage_id_idx" ON "policy_items"("brokerage_id");
-
--- CreateIndex
-CREATE INDEX "policy_items_brokerage_id_policy_id_idx" ON "policy_items"("brokerage_id", "policy_id");
-
--- CreateIndex
 CREATE INDEX "policy_items_brokerage_id_covered_item_id_idx" ON "policy_items"("brokerage_id", "covered_item_id");
 
 -- CreateIndex
@@ -1146,22 +985,7 @@ CREATE INDEX "policy_items_brokerage_id_status_idx" ON "policy_items"("brokerage
 CREATE UNIQUE INDEX "policy_items_policy_id_covered_item_id_key" ON "policy_items"("policy_id", "covered_item_id");
 
 -- CreateIndex
-CREATE INDEX "policy_item_coverages_brokerage_id_idx" ON "policy_item_coverages"("brokerage_id");
-
--- CreateIndex
-CREATE INDEX "policy_item_coverages_brokerage_id_coverage_id_idx" ON "policy_item_coverages"("brokerage_id", "coverage_id");
-
--- CreateIndex
-CREATE UNIQUE INDEX "policy_item_coverages_policy_item_id_coverage_id_key" ON "policy_item_coverages"("policy_item_id", "coverage_id");
-
--- CreateIndex
-CREATE INDEX "policy_installments_brokerage_id_idx" ON "policy_installments"("brokerage_id");
-
--- CreateIndex
 CREATE INDEX "policy_installments_brokerage_id_status_due_date_idx" ON "policy_installments"("brokerage_id", "status", "due_date");
-
--- CreateIndex
-CREATE INDEX "policy_installments_brokerage_id_policy_id_idx" ON "policy_installments"("brokerage_id", "policy_id");
 
 -- CreateIndex
 CREATE INDEX "policy_installments_brokerage_id_paid_at_idx" ON "policy_installments"("brokerage_id", "paid_at");
@@ -1170,16 +994,7 @@ CREATE INDEX "policy_installments_brokerage_id_paid_at_idx" ON "policy_installme
 CREATE UNIQUE INDEX "policy_installments_policy_id_sequence_key" ON "policy_installments"("policy_id", "sequence");
 
 -- CreateIndex
-CREATE INDEX "endorsements_brokerage_id_idx" ON "endorsements"("brokerage_id");
-
--- CreateIndex
-CREATE INDEX "endorsements_brokerage_id_policy_id_idx" ON "endorsements"("brokerage_id", "policy_id");
-
--- CreateIndex
 CREATE INDEX "endorsements_brokerage_id_status_idx" ON "endorsements"("brokerage_id", "status");
-
--- CreateIndex
-CREATE INDEX "endorsements_brokerage_id_type_idx" ON "endorsements"("brokerage_id", "type");
 
 -- CreateIndex
 CREATE INDEX "endorsements_brokerage_id_effective_date_idx" ON "endorsements"("brokerage_id", "effective_date");
@@ -1189,9 +1004,6 @@ CREATE UNIQUE INDEX "endorsements_policy_id_number_key" ON "endorsements"("polic
 
 -- CreateIndex
 CREATE UNIQUE INDEX "endorsements_policy_id_insurer_endorsement_number_key" ON "endorsements"("policy_id", "insurer_endorsement_number");
-
--- CreateIndex
-CREATE INDEX "claims_brokerage_id_idx" ON "claims"("brokerage_id");
 
 -- CreateIndex
 CREATE INDEX "claims_brokerage_id_status_idx" ON "claims"("brokerage_id", "status");
@@ -1212,19 +1024,10 @@ CREATE INDEX "claims_brokerage_id_created_at_idx" ON "claims"("brokerage_id", "c
 CREATE UNIQUE INDEX "claims_brokerage_id_number_key" ON "claims"("brokerage_id", "number");
 
 -- CreateIndex
-CREATE INDEX "claim_history_brokerage_id_idx" ON "claim_history"("brokerage_id");
-
--- CreateIndex
 CREATE INDEX "claim_history_brokerage_id_claim_id_created_at_idx" ON "claim_history"("brokerage_id", "claim_id", "created_at");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "renewals_previous_policy_id_key" ON "renewals"("previous_policy_id");
-
--- CreateIndex
-CREATE UNIQUE INDEX "renewals_new_policy_id_key" ON "renewals"("new_policy_id");
-
--- CreateIndex
-CREATE INDEX "renewals_brokerage_id_idx" ON "renewals"("brokerage_id");
 
 -- CreateIndex
 CREATE INDEX "renewals_brokerage_id_status_idx" ON "renewals"("brokerage_id", "status");
@@ -1236,19 +1039,10 @@ CREATE INDEX "renewals_brokerage_id_due_date_idx" ON "renewals"("brokerage_id", 
 CREATE INDEX "renewals_brokerage_id_assigned_to_user_id_idx" ON "renewals"("brokerage_id", "assigned_to_user_id");
 
 -- CreateIndex
-CREATE INDEX "commissions_brokerage_id_idx" ON "commissions"("brokerage_id");
-
--- CreateIndex
 CREATE INDEX "commissions_brokerage_id_status_idx" ON "commissions"("brokerage_id", "status");
 
 -- CreateIndex
-CREATE INDEX "commissions_brokerage_id_kind_idx" ON "commissions"("brokerage_id", "kind");
-
--- CreateIndex
 CREATE INDEX "commissions_brokerage_id_policy_id_idx" ON "commissions"("brokerage_id", "policy_id");
-
--- CreateIndex
-CREATE INDEX "commissions_brokerage_id_insurer_id_idx" ON "commissions"("brokerage_id", "insurer_id");
 
 -- CreateIndex
 CREATE INDEX "commissions_brokerage_id_competence_date_idx" ON "commissions"("brokerage_id", "competence_date");
@@ -1260,46 +1054,22 @@ CREATE INDEX "commissions_brokerage_id_installment_id_idx" ON "commissions"("bro
 CREATE UNIQUE INDEX "commissions_brokerage_id_source_key_key" ON "commissions"("brokerage_id", "source_key");
 
 -- CreateIndex
-CREATE INDEX "commission_splits_brokerage_id_idx" ON "commission_splits"("brokerage_id");
-
--- CreateIndex
 CREATE INDEX "commission_splits_brokerage_id_status_idx" ON "commission_splits"("brokerage_id", "status");
 
 -- CreateIndex
-CREATE INDEX "commission_splits_brokerage_id_agent_id_idx" ON "commission_splits"("brokerage_id", "agent_id");
+CREATE INDEX "commission_splits_brokerage_id_partner_id_idx" ON "commission_splits"("brokerage_id", "partner_id");
 
 -- CreateIndex
-CREATE INDEX "commission_splits_brokerage_id_producer_id_idx" ON "commission_splits"("brokerage_id", "producer_id");
+CREATE UNIQUE INDEX "commission_splits_commission_id_partner_id_key" ON "commission_splits"("commission_id", "partner_id");
 
 -- CreateIndex
-CREATE INDEX "commission_splits_brokerage_id_beneficiary_type_idx" ON "commission_splits"("brokerage_id", "beneficiary_type");
+CREATE INDEX "pipeline_stages_brokerage_id_position_idx" ON "pipeline_stages"("brokerage_id", "position");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "commission_splits_commission_id_beneficiary_type_key" ON "commission_splits"("commission_id", "beneficiary_type");
-
--- CreateIndex
-CREATE UNIQUE INDEX "pipelines_brokerage_id_key" ON "pipelines"("brokerage_id");
-
--- CreateIndex
-CREATE INDEX "pipelines_brokerage_id_idx" ON "pipelines"("brokerage_id");
-
--- CreateIndex
-CREATE INDEX "pipeline_stages_brokerage_id_idx" ON "pipeline_stages"("brokerage_id");
-
--- CreateIndex
-CREATE INDEX "pipeline_stages_brokerage_id_pipeline_id_position_idx" ON "pipeline_stages"("brokerage_id", "pipeline_id", "position");
-
--- CreateIndex
-CREATE UNIQUE INDEX "pipeline_stages_pipeline_id_name_key" ON "pipeline_stages"("pipeline_id", "name");
-
--- CreateIndex
-CREATE INDEX "deals_brokerage_id_idx" ON "deals"("brokerage_id");
+CREATE UNIQUE INDEX "pipeline_stages_brokerage_id_name_key" ON "pipeline_stages"("brokerage_id", "name");
 
 -- CreateIndex
 CREATE INDEX "deals_brokerage_id_stage_id_position_idx" ON "deals"("brokerage_id", "stage_id", "position");
-
--- CreateIndex
-CREATE INDEX "deals_brokerage_id_status_idx" ON "deals"("brokerage_id", "status");
 
 -- CreateIndex
 CREATE INDEX "deals_brokerage_id_client_id_idx" ON "deals"("brokerage_id", "client_id");
@@ -1320,9 +1090,6 @@ CREATE INDEX "deals_brokerage_id_expected_close_date_idx" ON "deals"("brokerage_
 CREATE INDEX "deals_brokerage_id_created_at_idx" ON "deals"("brokerage_id", "created_at");
 
 -- CreateIndex
-CREATE INDEX "deal_activities_brokerage_id_idx" ON "deal_activities"("brokerage_id");
-
--- CreateIndex
 CREATE INDEX "deal_activities_brokerage_id_deal_id_created_at_idx" ON "deal_activities"("brokerage_id", "deal_id", "created_at");
 
 -- CreateIndex
@@ -1330,12 +1097,6 @@ CREATE INDEX "deal_activities_brokerage_id_due_at_idx" ON "deal_activities"("bro
 
 -- CreateIndex
 CREATE UNIQUE INDEX "attachments_storage_key_key" ON "attachments"("storage_key");
-
--- CreateIndex
-CREATE INDEX "attachments_brokerage_id_idx" ON "attachments"("brokerage_id");
-
--- CreateIndex
-CREATE INDEX "attachments_brokerage_id_owner_type_idx" ON "attachments"("brokerage_id", "owner_type");
 
 -- CreateIndex
 CREATE INDEX "attachments_brokerage_id_client_id_idx" ON "attachments"("brokerage_id", "client_id");
@@ -1350,13 +1111,7 @@ CREATE INDEX "attachments_brokerage_id_policy_id_idx" ON "attachments"("brokerag
 CREATE INDEX "attachments_brokerage_id_claim_id_idx" ON "attachments"("brokerage_id", "claim_id");
 
 -- CreateIndex
-CREATE INDEX "attachments_brokerage_id_deleted_at_idx" ON "attachments"("brokerage_id", "deleted_at");
-
--- CreateIndex
 CREATE UNIQUE INDEX "report_exports_storage_key_key" ON "report_exports"("storage_key");
-
--- CreateIndex
-CREATE INDEX "report_exports_brokerage_id_idx" ON "report_exports"("brokerage_id");
 
 -- CreateIndex
 CREATE INDEX "report_exports_brokerage_id_requested_by_id_created_at_idx" ON "report_exports"("brokerage_id", "requested_by_id", "created_at");
@@ -1368,9 +1123,6 @@ CREATE INDEX "report_exports_brokerage_id_status_idx" ON "report_exports"("broke
 CREATE INDEX "report_exports_expires_at_idx" ON "report_exports"("expires_at");
 
 -- CreateIndex
-CREATE INDEX "notifications_brokerage_id_idx" ON "notifications"("brokerage_id");
-
--- CreateIndex
 CREATE INDEX "notifications_brokerage_id_user_id_read_at_idx" ON "notifications"("brokerage_id", "user_id", "read_at");
 
 -- CreateIndex
@@ -1380,19 +1132,16 @@ CREATE INDEX "notifications_brokerage_id_user_id_created_at_idx" ON "notificatio
 CREATE UNIQUE INDEX "notifications_brokerage_id_user_id_dedupe_key_key" ON "notifications"("brokerage_id", "user_id", "dedupe_key");
 
 -- CreateIndex
-CREATE INDEX "chat_sessions_brokerage_id_idx" ON "chat_sessions"("brokerage_id");
-
--- CreateIndex
 CREATE INDEX "chat_sessions_brokerage_id_user_id_last_message_at_idx" ON "chat_sessions"("brokerage_id", "user_id", "last_message_at");
-
--- CreateIndex
-CREATE INDEX "chat_messages_brokerage_id_idx" ON "chat_messages"("brokerage_id");
 
 -- CreateIndex
 CREATE INDEX "chat_messages_brokerage_id_session_id_created_at_idx" ON "chat_messages"("brokerage_id", "session_id", "created_at");
 
 -- CreateIndex
-CREATE INDEX "audit_logs_brokerage_id_idx" ON "audit_logs"("brokerage_id");
+CREATE INDEX "ai_summaries_status_requested_at_idx" ON "ai_summaries"("status", "requested_at");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "ai_summaries_brokerage_id_entity_type_entity_id_key" ON "ai_summaries"("brokerage_id", "entity_type", "entity_id");
 
 -- CreateIndex
 CREATE INDEX "audit_logs_brokerage_id_created_at_idx" ON "audit_logs"("brokerage_id", "created_at");
@@ -1434,7 +1183,7 @@ ALTER TABLE "brokerage_sequences" ADD CONSTRAINT "brokerage_sequences_brokerage_
 ALTER TABLE "clients" ADD CONSTRAINT "clients_brokerage_id_fkey" FOREIGN KEY ("brokerage_id") REFERENCES "brokerages"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "clients" ADD CONSTRAINT "clients_producer_id_fkey" FOREIGN KEY ("producer_id") REFERENCES "producers"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+ALTER TABLE "clients" ADD CONSTRAINT "clients_producer_id_fkey" FOREIGN KEY ("producer_id") REFERENCES "partners"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "insurers" ADD CONSTRAINT "insurers_brokerage_id_fkey" FOREIGN KEY ("brokerage_id") REFERENCES "brokerages"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
@@ -1449,13 +1198,10 @@ ALTER TABLE "coverages" ADD CONSTRAINT "coverages_brokerage_id_fkey" FOREIGN KEY
 ALTER TABLE "coverages" ADD CONSTRAINT "coverages_line_id_fkey" FOREIGN KEY ("line_id") REFERENCES "insurance_lines"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "agents" ADD CONSTRAINT "agents_brokerage_id_fkey" FOREIGN KEY ("brokerage_id") REFERENCES "brokerages"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "partners" ADD CONSTRAINT "partners_brokerage_id_fkey" FOREIGN KEY ("brokerage_id") REFERENCES "brokerages"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "producers" ADD CONSTRAINT "producers_brokerage_id_fkey" FOREIGN KEY ("brokerage_id") REFERENCES "brokerages"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE "producers" ADD CONSTRAINT "producers_agent_id_fkey" FOREIGN KEY ("agent_id") REFERENCES "agents"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "partners" ADD CONSTRAINT "partners_parent_id_fkey" FOREIGN KEY ("parent_id") REFERENCES "partners"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "covered_items" ADD CONSTRAINT "covered_items_brokerage_id_fkey" FOREIGN KEY ("brokerage_id") REFERENCES "brokerages"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
@@ -1476,10 +1222,10 @@ ALTER TABLE "proposals" ADD CONSTRAINT "proposals_insurer_id_fkey" FOREIGN KEY (
 ALTER TABLE "proposals" ADD CONSTRAINT "proposals_line_id_fkey" FOREIGN KEY ("line_id") REFERENCES "insurance_lines"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "proposals" ADD CONSTRAINT "proposals_agent_id_fkey" FOREIGN KEY ("agent_id") REFERENCES "agents"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "proposals" ADD CONSTRAINT "proposals_agent_id_fkey" FOREIGN KEY ("agent_id") REFERENCES "partners"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "proposals" ADD CONSTRAINT "proposals_producer_id_fkey" FOREIGN KEY ("producer_id") REFERENCES "producers"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "proposals" ADD CONSTRAINT "proposals_producer_id_fkey" FOREIGN KEY ("producer_id") REFERENCES "partners"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "proposals" ADD CONSTRAINT "proposals_renewal_id_fkey" FOREIGN KEY ("renewal_id") REFERENCES "renewals"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
@@ -1497,22 +1243,10 @@ ALTER TABLE "proposal_items" ADD CONSTRAINT "proposal_items_proposal_id_fkey" FO
 ALTER TABLE "proposal_items" ADD CONSTRAINT "proposal_items_covered_item_id_fkey" FOREIGN KEY ("covered_item_id") REFERENCES "covered_items"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "proposal_item_coverages" ADD CONSTRAINT "proposal_item_coverages_brokerage_id_fkey" FOREIGN KEY ("brokerage_id") REFERENCES "brokerages"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE "proposal_item_coverages" ADD CONSTRAINT "proposal_item_coverages_proposal_item_id_fkey" FOREIGN KEY ("proposal_item_id") REFERENCES "proposal_items"("id") ON DELETE CASCADE ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE "proposal_item_coverages" ADD CONSTRAINT "proposal_item_coverages_coverage_id_fkey" FOREIGN KEY ("coverage_id") REFERENCES "coverages"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
-
--- AddForeignKey
 ALTER TABLE "policies" ADD CONSTRAINT "policies_brokerage_id_fkey" FOREIGN KEY ("brokerage_id") REFERENCES "brokerages"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "policies" ADD CONSTRAINT "policies_proposal_id_fkey" FOREIGN KEY ("proposal_id") REFERENCES "proposals"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE "policies" ADD CONSTRAINT "policies_previous_policy_id_fkey" FOREIGN KEY ("previous_policy_id") REFERENCES "policies"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "policies" ADD CONSTRAINT "policies_client_id_fkey" FOREIGN KEY ("client_id") REFERENCES "clients"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
@@ -1524,10 +1258,10 @@ ALTER TABLE "policies" ADD CONSTRAINT "policies_insurer_id_fkey" FOREIGN KEY ("i
 ALTER TABLE "policies" ADD CONSTRAINT "policies_line_id_fkey" FOREIGN KEY ("line_id") REFERENCES "insurance_lines"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "policies" ADD CONSTRAINT "policies_agent_id_fkey" FOREIGN KEY ("agent_id") REFERENCES "agents"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "policies" ADD CONSTRAINT "policies_agent_id_fkey" FOREIGN KEY ("agent_id") REFERENCES "partners"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "policies" ADD CONSTRAINT "policies_producer_id_fkey" FOREIGN KEY ("producer_id") REFERENCES "producers"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "policies" ADD CONSTRAINT "policies_producer_id_fkey" FOREIGN KEY ("producer_id") REFERENCES "partners"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "policy_items" ADD CONSTRAINT "policy_items_brokerage_id_fkey" FOREIGN KEY ("brokerage_id") REFERENCES "brokerages"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
@@ -1537,15 +1271,6 @@ ALTER TABLE "policy_items" ADD CONSTRAINT "policy_items_policy_id_fkey" FOREIGN 
 
 -- AddForeignKey
 ALTER TABLE "policy_items" ADD CONSTRAINT "policy_items_covered_item_id_fkey" FOREIGN KEY ("covered_item_id") REFERENCES "covered_items"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE "policy_item_coverages" ADD CONSTRAINT "policy_item_coverages_brokerage_id_fkey" FOREIGN KEY ("brokerage_id") REFERENCES "brokerages"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE "policy_item_coverages" ADD CONSTRAINT "policy_item_coverages_policy_item_id_fkey" FOREIGN KEY ("policy_item_id") REFERENCES "policy_items"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE "policy_item_coverages" ADD CONSTRAINT "policy_item_coverages_coverage_id_fkey" FOREIGN KEY ("coverage_id") REFERENCES "coverages"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "policy_installments" ADD CONSTRAINT "policy_installments_brokerage_id_fkey" FOREIGN KEY ("brokerage_id") REFERENCES "brokerages"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
@@ -1587,9 +1312,6 @@ ALTER TABLE "renewals" ADD CONSTRAINT "renewals_brokerage_id_fkey" FOREIGN KEY (
 ALTER TABLE "renewals" ADD CONSTRAINT "renewals_previous_policy_id_fkey" FOREIGN KEY ("previous_policy_id") REFERENCES "policies"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "renewals" ADD CONSTRAINT "renewals_new_policy_id_fkey" FOREIGN KEY ("new_policy_id") REFERENCES "policies"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
-
--- AddForeignKey
 ALTER TABLE "commissions" ADD CONSTRAINT "commissions_brokerage_id_fkey" FOREIGN KEY ("brokerage_id") REFERENCES "brokerages"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
@@ -1602,40 +1324,19 @@ ALTER TABLE "commissions" ADD CONSTRAINT "commissions_installment_id_fkey" FOREI
 ALTER TABLE "commissions" ADD CONSTRAINT "commissions_endorsement_id_fkey" FOREIGN KEY ("endorsement_id") REFERENCES "endorsements"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "commissions" ADD CONSTRAINT "commissions_insurer_id_fkey" FOREIGN KEY ("insurer_id") REFERENCES "insurers"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE "commissions" ADD CONSTRAINT "commissions_agent_id_fkey" FOREIGN KEY ("agent_id") REFERENCES "agents"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE "commissions" ADD CONSTRAINT "commissions_producer_id_fkey" FOREIGN KEY ("producer_id") REFERENCES "producers"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
-
--- AddForeignKey
 ALTER TABLE "commission_splits" ADD CONSTRAINT "commission_splits_brokerage_id_fkey" FOREIGN KEY ("brokerage_id") REFERENCES "brokerages"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "commission_splits" ADD CONSTRAINT "commission_splits_commission_id_fkey" FOREIGN KEY ("commission_id") REFERENCES "commissions"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "commission_splits" ADD CONSTRAINT "commission_splits_agent_id_fkey" FOREIGN KEY ("agent_id") REFERENCES "agents"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE "commission_splits" ADD CONSTRAINT "commission_splits_producer_id_fkey" FOREIGN KEY ("producer_id") REFERENCES "producers"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE "pipelines" ADD CONSTRAINT "pipelines_brokerage_id_fkey" FOREIGN KEY ("brokerage_id") REFERENCES "brokerages"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "commission_splits" ADD CONSTRAINT "commission_splits_partner_id_fkey" FOREIGN KEY ("partner_id") REFERENCES "partners"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "pipeline_stages" ADD CONSTRAINT "pipeline_stages_brokerage_id_fkey" FOREIGN KEY ("brokerage_id") REFERENCES "brokerages"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "pipeline_stages" ADD CONSTRAINT "pipeline_stages_pipeline_id_fkey" FOREIGN KEY ("pipeline_id") REFERENCES "pipelines"("id") ON DELETE CASCADE ON UPDATE CASCADE;
-
--- AddForeignKey
 ALTER TABLE "deals" ADD CONSTRAINT "deals_brokerage_id_fkey" FOREIGN KEY ("brokerage_id") REFERENCES "brokerages"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE "deals" ADD CONSTRAINT "deals_pipeline_id_fkey" FOREIGN KEY ("pipeline_id") REFERENCES "pipelines"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "deals" ADD CONSTRAINT "deals_stage_id_fkey" FOREIGN KEY ("stage_id") REFERENCES "pipeline_stages"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
@@ -1650,10 +1351,10 @@ ALTER TABLE "deals" ADD CONSTRAINT "deals_line_id_fkey" FOREIGN KEY ("line_id") 
 ALTER TABLE "deals" ADD CONSTRAINT "deals_insurer_id_fkey" FOREIGN KEY ("insurer_id") REFERENCES "insurers"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "deals" ADD CONSTRAINT "deals_agent_id_fkey" FOREIGN KEY ("agent_id") REFERENCES "agents"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+ALTER TABLE "deals" ADD CONSTRAINT "deals_agent_id_fkey" FOREIGN KEY ("agent_id") REFERENCES "partners"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "deals" ADD CONSTRAINT "deals_producer_id_fkey" FOREIGN KEY ("producer_id") REFERENCES "producers"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+ALTER TABLE "deals" ADD CONSTRAINT "deals_producer_id_fkey" FOREIGN KEY ("producer_id") REFERENCES "partners"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "deal_activities" ADD CONSTRAINT "deal_activities_brokerage_id_fkey" FOREIGN KEY ("brokerage_id") REFERENCES "brokerages"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
@@ -1690,6 +1391,9 @@ ALTER TABLE "chat_messages" ADD CONSTRAINT "chat_messages_brokerage_id_fkey" FOR
 
 -- AddForeignKey
 ALTER TABLE "chat_messages" ADD CONSTRAINT "chat_messages_session_id_fkey" FOREIGN KEY ("session_id") REFERENCES "chat_sessions"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "ai_summaries" ADD CONSTRAINT "ai_summaries_brokerage_id_fkey" FOREIGN KEY ("brokerage_id") REFERENCES "brokerages"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "audit_logs" ADD CONSTRAINT "audit_logs_brokerage_id_fkey" FOREIGN KEY ("brokerage_id") REFERENCES "brokerages"("id") ON DELETE RESTRICT ON UPDATE CASCADE;

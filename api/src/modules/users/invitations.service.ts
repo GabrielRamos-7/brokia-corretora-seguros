@@ -37,7 +37,7 @@ import type { RequestMeta } from '../../shared/http/request-meta.js';
 import { publishNotifications } from '../../shared/notifications/notifications.publisher.js';
 import { insertNotifications } from '../notifications/notifications.service.js';
 import { assertCanAssignRole, assertPortfolioLink, canManageMember } from './member-rules.js';
-import { linkPortfolio } from './members.service.js';
+import { assertPartnerAvailable, linkPortfolio } from './members.service.js';
 import * as repo from './invitations.repository.js';
 
 const log = createLogger('api').child({ component: 'invitations' });
@@ -66,8 +66,7 @@ function toInvitationResponse(row: repo.InvitationRow, now = new Date()): Invita
     status: statusOf(row, now),
     expiresAt: row.expiresAt.toISOString(),
     inviter: { id: row.inviter.id, name: row.inviter.name },
-    agentId: row.agentId,
-    producerId: row.producerId,
+    partnerId: row.partnerId,
     createdAt: row.createdAt.toISOString(),
   };
 }
@@ -134,30 +133,6 @@ export async function list(
   );
 }
 
-/** Agente/produtor do convite: ativo, da corretora e sem usuário vinculado. */
-async function assertLinkAvailable(tx: Tx, brokerageId: string, input: CreateInvitationBody) {
-  if (input.agentId) {
-    const agent = await tx.agent.findFirst({
-      where: { id: input.agentId, brokerageId },
-      select: { status: true, userId: true },
-    });
-    if (!agent || agent.status !== 'ACTIVE') {
-      throw new ConflictError('Agente inválido ou inativo.');
-    }
-    if (agent.userId) throw new ConflictError('Este agente já está vinculado a um usuário.');
-  }
-  if (input.producerId) {
-    const producer = await tx.producer.findFirst({
-      where: { id: input.producerId, brokerageId },
-      select: { status: true, userId: true },
-    });
-    if (!producer || producer.status !== 'ACTIVE') {
-      throw new ConflictError('Produtor inválido ou inativo.');
-    }
-    if (producer.userId) throw new ConflictError('Este produtor já está vinculado a um usuário.');
-  }
-}
-
 export async function create(
   ctx: RequestContext,
   input: CreateInvitationBody,
@@ -178,7 +153,7 @@ export async function create(
     if (await repo.findOpenInvitation(tx, ctx.brokerageId, input.email, now)) {
       throw new ConflictError('Já existe um convite pendente para este e-mail.');
     }
-    await assertLinkAvailable(tx, ctx.brokerageId, input);
+    await assertPartnerAvailable(tx, ctx.brokerageId, input);
     await repo.cancelExpired(tx, ctx.brokerageId, input.email, now);
 
     const row = await repo.createInvitation(tx, {
@@ -189,8 +164,7 @@ export async function create(
       status: 'pending',
       expiresAt: new Date(now.getTime() + INVITATION_TTL_MS),
       inviterId,
-      agentId: input.agentId ?? null,
-      producerId: input.producerId ?? null,
+      partnerId: input.partnerId ?? null,
     });
     await audit.record(tx, ctx, {
       action: 'invitation.create',
@@ -199,8 +173,7 @@ export async function create(
       after: {
         email: row.email,
         role: row.role,
-        agentId: row.agentId,
-        producerId: row.producerId,
+        partnerId: row.partnerId,
         expiresAt: row.expiresAt,
       },
     });
@@ -327,10 +300,7 @@ async function join(
   await tx.member.create({
     data: { id: randomUUID(), brokerageId, userId: joiner.userId, role },
   });
-  await linkPortfolio(tx, brokerageId, joiner.userId, {
-    agentId: role === 'agent' ? invitation.agentId : null,
-    producerId: role === 'producer' ? invitation.producerId : null,
-  });
+  await linkPortfolio(tx, brokerageId, joiner.userId, { role, partnerId: invitation.partnerId });
 
   // Quem convidou só é notificado se ainda fizer parte da corretora.
   const inviterIsMember = await repo.findMembership(tx, brokerageId, invitation.inviter.id);

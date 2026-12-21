@@ -8,3 +8,4 @@ export * from './contracts/users.js';
 export * from './contracts/brokerages.js';
 export * from './contracts/audit-logs.js';
 export * from './contracts/notifications.js';
+export * from './contracts/coverages.js';

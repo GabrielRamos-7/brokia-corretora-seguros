@@ -34,7 +34,7 @@ export const membersRoutes: FastifyPluginAsyncZod = async (app) => {
         tags: [TAG],
         summary: 'Alterar o papel de um membro',
         description:
-          'Owner altera qualquer membro exceto a si mesmo; admin só altera e atribui manager, staff, agent e producer. `agent`/`producer` exigem `agentId`/`producerId`; sair desses papéis desfaz o vínculo.',
+          'Owner altera qualquer membro exceto a si mesmo; admin só altera e atribui manager, staff, agent e producer. `agent` e `producer` exigem `partnerId` (cadastro de agente ou produtor, do tipo do papel); sair desses papéis desfaz o vínculo.',
         params: memberParamsSchema,
         body: updateMemberBodySchema,
         response: { 200: memberResponseSchema },
@@ -64,7 +64,7 @@ export const membersRoutes: FastifyPluginAsyncZod = async (app) => {
         tags: [TAG],
         summary: 'Remover um membro',
         description:
-          'O owner não pode ser removido (422). Desfaz vínculos de agente/produtor e tira esta corretora das sessões ativas do usuário.',
+          'O owner não pode ser removido (422). Desfaz o vínculo de agente/produtor e tira esta corretora das sessões ativas do usuário.',
         params: memberParamsSchema,
       },
     },
