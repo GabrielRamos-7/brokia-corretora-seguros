@@ -111,5 +111,6 @@ Teste manual: `pnpm --filter @brokia/api email:test -- voce@exemplo.com [templat
 
 ## Bull Board
 
-Em desenvolvimento, `http://localhost:3333/api/admin/queues` mostra filas, jobs e falhas. Em
-produção a rota só existe com a proteção por superadmin (Sprint 4).
+`/api/admin/queues` (em desenvolvimento, `http://localhost:3333/api/admin/queues`) mostra filas,
+jobs e falhas. Exige sessão de superadmin em todos os ambientes: sem sessão `401`, outros usuários
+`403` (ver [Autenticação e permissões](./auth.md)).

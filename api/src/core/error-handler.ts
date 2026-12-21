@@ -78,20 +78,28 @@ export function toAppError(error: unknown): AppError | null {
   return null;
 }
 
-export function registerErrorHandler(app: FastifyInstance): void {
-  app.setErrorHandler((error: unknown, request: FastifyRequest, reply: FastifyReply) => {
-    if (isResponseSerializationError(error)) {
-      request.log.error({ err: error }, 'resposta fora do schema de saída');
-      return send(reply, 500, 'INTERNAL_ERROR', INTERNAL_MESSAGE);
-    }
-    const appError = toAppError(error);
-    if (appError) {
-      if (appError.statusCode >= 500) request.log.error({ err: error }, appError.message);
-      return send(reply, appError.statusCode, appError.code, appError.message, appError.details);
-    }
-    request.log.error({ err: error }, 'erro inesperado');
+/**
+ * Responde um erro no formato padrão. Usado pelo error handler global e por hooks de plugins
+ * de terceiros que instalam o próprio error handler (ex.: Bull Board).
+ */
+export function replyWithError(request: FastifyRequest, reply: FastifyReply, error: unknown) {
+  if (isResponseSerializationError(error)) {
+    request.log.error({ err: error }, 'resposta fora do schema de saída');
     return send(reply, 500, 'INTERNAL_ERROR', INTERNAL_MESSAGE);
-  });
+  }
+  const appError = toAppError(error);
+  if (appError) {
+    if (appError.statusCode >= 500) request.log.error({ err: error }, appError.message);
+    return send(reply, appError.statusCode, appError.code, appError.message, appError.details);
+  }
+  request.log.error({ err: error }, 'erro inesperado');
+  return send(reply, 500, 'INTERNAL_ERROR', INTERNAL_MESSAGE);
+}
+
+export function registerErrorHandler(app: FastifyInstance): void {
+  app.setErrorHandler((error: unknown, request: FastifyRequest, reply: FastifyReply) =>
+    replyWithError(request, reply, error),
+  );
 
   app.setNotFoundHandler((_request, reply) =>
     send(reply, 404, 'NOT_FOUND', 'Rota não encontrada.'),

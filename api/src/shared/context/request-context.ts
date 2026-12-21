@@ -1,6 +1,8 @@
 // Contexto explícito de cada operação (PRD, seção 5.4.2). É a ÚNICA fonte do tenant.
 
-export type TenantRole = 'owner' | 'admin' | 'manager' | 'staff' | 'agent' | 'producer';
+import type { TenantRole } from '@brokia/shared';
+
+export type { TenantRole };
 
 export interface RequestContext {
   requestId: string;

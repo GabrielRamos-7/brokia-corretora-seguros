@@ -1,10 +1,11 @@
-// Bull Board em /api/admin/queues. Registrado SOMENTE em desenvolvimento até a proteção por
-// superadmin (Sprint 4); em produção a rota não existe.
+// Bull Board em /api/admin/queues (PRD, seção 8.21). Exige sessão de superadmin em todos os
+// ambientes: sem sessão → 401; sessão sem User.role 'admin' → 403.
 import { createBullBoard } from '@bull-board/api';
 import { BullMQAdapter } from '@bull-board/api/bullMQAdapter';
 import { FastifyAdapter } from '@bull-board/fastify';
 import type { FastifyInstance } from 'fastify';
-import { env } from '../config/env.js';
+import { replyWithError } from '../error-handler.js';
+import { requireSuperadmin } from '../hooks/auth-context.js';
 import { getAllQueues } from '../../shared/queues/queues.js';
 
 export const BULL_BOARD_PREFIX = '/api/admin/queues';
@@ -23,8 +24,6 @@ const BULL_BOARD_CSP = [
 ].join('; ');
 
 export async function registerBullBoard(app: FastifyInstance): Promise<void> {
-  if (env.isProduction) return;
-
   const serverAdapter = new FastifyAdapter();
   serverAdapter.setBasePath(BULL_BOARD_PREFIX);
   createBullBoard({
@@ -35,6 +34,15 @@ export async function registerBullBoard(app: FastifyInstance): Promise<void> {
 
   await app.register(
     async (scope) => {
+      // O Bull Board instala o próprio error handler (que exporia o stack): o hook responde
+      // o erro diretamente, no formato padrão da API.
+      scope.addHook('onRequest', async (request, reply) => {
+        try {
+          await requireSuperadmin(request);
+        } catch (error) {
+          return replyWithError(request, reply, error);
+        }
+      });
       scope.addHook('onSend', async (_request, reply, payload) => {
         reply.header('content-security-policy', BULL_BOARD_CSP);
         return payload;

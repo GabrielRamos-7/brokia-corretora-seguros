@@ -7,16 +7,8 @@ import {
   TenantRequiredError,
   UnauthenticatedError,
 } from '../errors/domain-errors.js';
-import type { RequestContext, TenantRole } from './request-context.js';
-
-const TENANT_ROLES: readonly TenantRole[] = [
-  'owner',
-  'admin',
-  'manager',
-  'staff',
-  'agent',
-  'producer',
-];
+import { isTenantRole } from '@brokia/shared';
+import type { RequestContext } from './request-context.js';
 
 export interface ResolveUserContextInput {
   userId: string;
@@ -50,8 +42,8 @@ export async function resolveUserContext(input: ResolveUserContextInput): Promis
   if (!member) throw new TenantRequiredError();
   if (member.brokerage.status === 'SUSPENDED') throw new BrokerageSuspendedError();
 
-  const role = member.role as TenantRole;
-  if (!TENANT_ROLES.includes(role)) throw new TenantRequiredError();
+  const role = member.role;
+  if (!isTenantRole(role)) throw new TenantRequiredError();
 
   // PLATFORM-SCOPE: vínculos de carteira do usuário nesta corretora (filtro explícito)
   const [agent, producer] = await Promise.all([

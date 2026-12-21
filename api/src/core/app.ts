@@ -16,7 +16,10 @@ import { registerAllowedHosts } from './hooks/allowed-hosts.js';
 import { registerSecurity } from './plugins/security.js';
 import { registerSwagger } from './plugins/swagger.js';
 import { registerBullBoard } from './plugins/bull-board.js';
+import { registerAuth } from './plugins/auth.js';
+import { registerAuthContext } from './hooks/auth-context.js';
 import { healthRoutes } from '../modules/health/health.routes.js';
+import { usersRoutes } from '../modules/users/users.routes.js';
 import { basePrisma } from '../shared/db/base-prisma.js';
 import { closeQueues } from '../shared/queues/queues.js';
 import { closeRedisConnections } from '../shared/redis/redis.js';
@@ -54,6 +57,17 @@ export async function buildApp(): Promise<FastifyInstance> {
 
   // Rotas fora do prefixo /api/v1.
   await app.register(healthRoutes);
+  await registerAuth(app);
+
+  // /api/v1: fechado por padrão (exige sessão + corretora ativa); rotas públicas declaram
+  // `config.public: true` e rotas sem tenant declaram `config.access` (PRD, seção 5.4.2).
+  await app.register(
+    async (v1) => {
+      registerAuthContext(v1);
+      await v1.register(usersRoutes);
+    },
+    { prefix: '/api/v1' },
+  );
 
   app.addHook('onClose', async () => {
     await closeQueues();

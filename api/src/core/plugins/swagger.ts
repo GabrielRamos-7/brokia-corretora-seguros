@@ -1,9 +1,13 @@
 // OpenAPI gerado dos schemas Zod + Scalar em /api/docs (PRD, seção 5.7).
 import swagger from '@fastify/swagger';
 import scalar from '@scalar/fastify-api-reference';
-import type { FastifyInstance } from 'fastify';
+import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { jsonSchemaTransform } from 'fastify-type-provider-zod';
+import type { OpenAPIV3_1 } from 'openapi-types';
 import { env } from '../config/env.js';
+import { requireAuth } from '../hooks/auth-context.js';
+import { AUTH_BASE_PATH, auth } from '../../shared/auth/better-auth.js';
+import { AUTH_ALLOWLIST } from './auth.js';
 import { buildOriginMatcher } from './security.js';
 
 export const DOCS_PREFIX = '/api/docs';
@@ -22,8 +26,36 @@ const DOCS_CSP = [
   "form-action 'self'",
 ].join('; ');
 
+type Paths = NonNullable<OpenAPIV3_1.Document['paths']>;
+type Schemas = NonNullable<NonNullable<OpenAPIV3_1.Document['components']>['schemas']>;
+
+const AUTH_TAG = 'Autenticação';
+
+/**
+ * Schema do Better Auth (plugin openAPI) reduzido à allowlist de core/plugins/auth.ts, com o
+ * prefixo /api/auth e a tag "Autenticação".
+ */
+async function betterAuthOpenApi(): Promise<{ paths: Paths; schemas: Schemas }> {
+  const generated = (await auth.api.generateOpenAPISchema()) as unknown as OpenAPIV3_1.Document;
+  const paths: Paths = {};
+  for (const entry of AUTH_ALLOWLIST) {
+    const item = generated.paths?.[entry.path];
+    const method = entry.method.toLowerCase() as 'get' | 'post';
+    const operation = item?.[method];
+    if (!operation) continue;
+    // Sem `security` (bearer) do Better Auth: a API usa só o cookie de sessão.
+    const rest = { ...operation };
+    delete rest.security;
+    const fullPath = `${AUTH_BASE_PATH}${entry.path}`;
+    paths[fullPath] = { ...paths[fullPath], [method]: { ...rest, tags: [AUTH_TAG] } };
+  }
+  return { paths, schemas: generated.components?.schemas ?? {} };
+}
+
 export async function registerSwagger(app: FastifyInstance): Promise<void> {
   if (!env.API_DOCS_ENABLED) return;
+
+  const authDoc = await betterAuthOpenApi();
 
   await app.register(swagger, {
     openapi: {
@@ -35,9 +67,30 @@ export async function registerSwagger(app: FastifyInstance): Promise<void> {
         version: '1.0.0',
       },
       servers: [{ url: '/' }],
-      tags: [{ name: 'Saúde', description: 'Verificação de disponibilidade' }],
+      tags: [
+        { name: 'Saúde', description: 'Verificação de disponibilidade' },
+        {
+          name: AUTH_TAG,
+          description:
+            'Endpoints do Better Auth (sessão por cookie httpOnly). Cadastro público desabilitado.',
+        },
+        { name: 'Usuários', description: 'Perfil do usuário autenticado' },
+      ],
     },
     transform: jsonSchemaTransform,
+    // Mescla os endpoints do Better Auth no mesmo documento OpenAPI.
+    transformObject: (documentObject) => {
+      if (!('openapiObject' in documentObject)) return documentObject.swaggerObject;
+      const doc = documentObject.openapiObject as OpenAPIV3_1.Document;
+      return {
+        ...doc,
+        paths: { ...doc.paths, ...authDoc.paths },
+        components: {
+          ...doc.components,
+          schemas: { ...authDoc.schemas, ...doc.components?.schemas },
+        },
+      };
+    },
   });
 
   const isAllowedOrigin = buildOriginMatcher(env.CORS_ORIGINS);
@@ -61,10 +114,19 @@ export async function registerSwagger(app: FastifyInstance): Promise<void> {
     return payload;
   });
 
-  // A exigência de sessão em produção (PRD, seção 5.7) entra com o Better Auth, via hooks.onRequest.
+  // Em produção a documentação exige sessão válida (PRD, seção 9.1); em desenvolvimento é pública.
   await app.register(scalar, {
     routePrefix: DOCS_PREFIX,
     logLevel: 'warn',
+    ...(env.isProduction
+      ? {
+          hooks: {
+            onRequest: async (request: FastifyRequest) => {
+              await requireAuth(request);
+            },
+          },
+        }
+      : {}),
     configuration: {
       title: 'Brokia API',
       withDefaultFonts: false,

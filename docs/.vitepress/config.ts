@@ -20,6 +20,7 @@ const config = withMermaid(
             { text: 'Camadas da API', link: '/architecture/layers' },
             { text: 'Multi-tenant', link: '/architecture/multi-tenant' },
             { text: 'Filas e jobs', link: '/architecture/queues' },
+            { text: 'Autenticação e permissões', link: '/architecture/auth' },
           ],
         },
         {
@@ -28,6 +29,7 @@ const config = withMermaid(
             { text: 'Sprint 1 — Fundação do monorepo', link: '/sprints/01' },
             { text: 'Sprint 2 — Núcleo da API e modelagem', link: '/sprints/02' },
             { text: 'Sprint 3 — Filas, worker, scheduler e e-mail', link: '/sprints/03' },
+            { text: 'Sprint 4 — Autenticação e permissões', link: '/sprints/04' },
           ],
         },
       ],

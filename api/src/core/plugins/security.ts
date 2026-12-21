@@ -21,7 +21,8 @@ export function buildOriginMatcher(origins: readonly string[]) {
 
 /** Chave do rate limit: usuário autenticado ou, sem sessão, o IP. */
 export function rateLimitKey(request: FastifyRequest): string {
-  return request.ctx?.userId ? `user:${request.ctx.userId}` : `ip:${request.ip}`;
+  const userId = request.ctx?.userId ?? request.authSession?.user.id;
+  return userId ? `user:${userId}` : `ip:${request.ip}`;
 }
 
 export async function registerSecurity(app: FastifyInstance): Promise<void> {
