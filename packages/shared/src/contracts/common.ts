@@ -1,5 +1,7 @@
 // Peças reutilizadas pelos contratos dos módulos.
 import { z } from 'zod';
+import { isValidCnpj, normalizeCnpj } from '../validators/cnpj.js';
+import { isValidCpf, normalizeCpf } from '../validators/cpf.js';
 
 /** E-mail normalizado (sem espaços, minúsculas), como o Better Auth grava e compara. */
 export const emailSchema = z.string().trim().toLowerCase().max(254).pipe(z.email());
@@ -88,3 +90,105 @@ export type MessageResponse = z.infer<typeof messageResponseSchema>;
 
 /** Filtro de período `?from=AAAA-MM-DD&to=AAAA-MM-DD` (datas inclusivas). */
 export const dateOnlySchema = z.iso.date();
+
+/** Data de calendário opcional (`AAAA-MM-DD`); vazio vira `null`. */
+export const optionalDateOnlySchema = z
+  .string()
+  .trim()
+  .nullable()
+  .optional()
+  .transform((value) => (value === '' ? null : value))
+  .refine((value) => value == null || dateOnlySchema.safeParse(value).success, {
+    message: 'Data inválida. Use AAAA-MM-DD.',
+  });
+
+/** CNPJ numérico ou alfanumérico, gravado sem máscara e em maiúsculas. */
+export const cnpjSchema = z
+  .string()
+  .transform(normalizeCnpj)
+  .refine(isValidCnpj, { message: 'CNPJ inválido.' });
+
+/** CPF, gravado só com dígitos. */
+export const cpfSchema = z
+  .string()
+  .transform(normalizeCpf)
+  .refine(isValidCpf, { message: 'CPF inválido.' });
+
+/** E-mail opcional: vazio vira `null`; ausente fica `undefined` (não altera em PATCH). */
+export const optionalEmailSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .max(254)
+  .nullable()
+  .optional()
+  .transform((value) => (value === '' ? null : value))
+  .refine((value) => value == null || z.email().safeParse(value).success, {
+    message: 'E-mail inválido.',
+  });
+
+/** Status de cadastros (clientes, seguradoras, ramos, coberturas, parceiros e itens). */
+export const RECORD_STATUSES = ['ACTIVE', 'INACTIVE'] as const;
+export const recordStatusSchema = z.enum(RECORD_STATUSES);
+export type RecordStatus = z.infer<typeof recordStatusSchema>;
+
+export const RECORD_STATUS_LABELS: Record<RecordStatus, string> = {
+  ACTIVE: 'Ativo',
+  INACTIVE: 'Inativo',
+};
+
+/** Pessoa física ou jurídica. */
+export const PERSON_TYPES = ['INDIVIDUAL', 'COMPANY'] as const;
+export const personTypeSchema = z.enum(PERSON_TYPES);
+export type PersonType = z.infer<typeof personTypeSchema>;
+
+export const PERSON_TYPE_LABELS: Record<PersonType, string> = {
+  INDIVIDUAL: 'Pessoa física',
+  COMPANY: 'Pessoa jurídica',
+};
+
+/**
+ * CPF (pessoa física) ou CNPJ (jurídica), sem máscara. Devolve o documento normalizado ou `null`
+ * quando é inválido para o tipo.
+ */
+export function normalizeDocument(type: PersonType, value: string): string | null {
+  if (type === 'INDIVIDUAL') {
+    const cpf = normalizeCpf(value);
+    return isValidCpf(cpf) ? cpf : null;
+  }
+  const cnpj = normalizeCnpj(value);
+  return isValidCnpj(cnpj) ? cnpj : null;
+}
+
+/** Percentual em string (`"15.00"`), com até 2 casas, entre `min` e 100 (PRD, seção 5.6). */
+export function percentSchema(min = 0, message?: string) {
+  return z
+    .string()
+    .trim()
+    .regex(/^\d{1,3}(\.\d{1,2})?$/, 'Informe um percentual com até 2 casas decimais.')
+    .refine((value) => Number(value) >= min && Number(value) <= 100, {
+      message: message ?? `O percentual deve estar entre ${min} e 100.`,
+    });
+}
+
+/** Observações livres. */
+export const optionalNotesSchema = optionalText(5000);
+
+/** Endereço opcional, comum a clientes e corretora. */
+export const addressFields = {
+  zipCode: optionalDigits(8, 8, 'CEP inválido.'),
+  street: optionalText(150),
+  number: optionalText(20),
+  complement: optionalText(100),
+  district: optionalText(100),
+  city: optionalText(100),
+  state: optionalUfSchema,
+};
+
+/** Telefone opcional (10 a 13 dígitos depois de remover a máscara). */
+export const optionalPhoneSchema = optionalDigits(10, 13, 'Telefone inválido.');
+
+/** Corpo de PATCH precisa alterar algo. */
+export function hasSomeField(body: Record<string, unknown>): boolean {
+  return Object.values(body).some((value) => value !== undefined);
+}

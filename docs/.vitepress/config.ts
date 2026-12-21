@@ -26,7 +26,10 @@ const config = withMermaid(
         },
         {
           text: 'Domínio',
-          items: [{ text: 'Onboarding, membros e convites', link: '/domain/onboarding' }],
+          items: [
+            { text: 'Onboarding, membros e convites', link: '/domain/onboarding' },
+            { text: 'Cadastros', link: '/domain/registrations' },
+          ],
         },
         {
           text: 'API',
@@ -45,6 +48,7 @@ const config = withMermaid(
             { text: 'Sprint 4 — Autenticação e permissões', link: '/sprints/04' },
             { text: 'Sprint 5 — Onboarding, membros e notificações', link: '/sprints/05' },
             { text: 'Sprint 6 — Fundação visual, autenticação e shell', link: '/sprints/06' },
+            { text: 'Sprint 7 — Cadastros', link: '/sprints/07' },
           ],
         },
       ],

@@ -9,6 +9,11 @@ import { requireAuth } from '../hooks/auth-context.js';
 import { AUTH_BASE_PATH, auth } from '../../shared/auth/better-auth.js';
 import { AUTH_ALLOWLIST } from './auth.js';
 import { buildOriginMatcher } from './security.js';
+import {
+  ERROR_DESCRIPTIONS,
+  SUCCESS_DESCRIPTIONS,
+  errorJsonSchema,
+} from '../../shared/http/error-responses.js';
 
 export const DOCS_PREFIX = '/api/docs';
 
@@ -52,6 +57,54 @@ async function betterAuthOpenApi(): Promise<{ paths: Paths; schemas: Schemas }> 
   return { paths, schemas: generated.components?.schemas ?? {} };
 }
 
+type JsonSchemaTransformInput = Parameters<typeof jsonSchemaTransform>[0];
+type ResponseMap = Record<string, Record<string, unknown>>;
+
+/**
+ * Completa as respostas documentadas de cada rota (PRD, seção 5.7): descrições em pt-BR, 204 nas
+ * exclusões e os erros comuns de /api/v1 (400 com entrada, 401/403 fora das rotas públicas,
+ * 404 com :id e 429). Os erros próprios do recurso vêm da rota (`errorResponses`). Só afeta a
+ * documentação: a serialização usa o schema original da rota.
+ */
+function documentResponses(
+  schema: Record<string, unknown>,
+  input: JsonSchemaTransformInput,
+): Record<string, unknown> {
+  const response: ResponseMap = { ...((schema['response'] as ResponseMap | undefined) ?? {}) };
+  for (const [code, value] of Object.entries(response)) {
+    if (value && typeof value === 'object' && !('description' in value)) {
+      const status = Number(code);
+      response[code] = {
+        ...value,
+        description: SUCCESS_DESCRIPTIONS[status] ?? ERROR_DESCRIPTIONS[status] ?? 'Resposta.',
+      };
+    }
+  }
+
+  const methods = [input.route.method].flat().map((m) => String(m).toUpperCase());
+  const hasSuccess = Object.keys(response).some((code) => code.startsWith('2'));
+  if (methods.includes('DELETE') && !hasSuccess) {
+    response['204'] = { type: 'null', description: SUCCESS_DESCRIPTIONS[204] };
+  }
+
+  if (input.url.startsWith('/api/v1/')) {
+    const isPublic = Boolean((input.route.config as { public?: boolean } | undefined)?.public);
+    const add = (code: number) => {
+      if (!(String(code) in response)) {
+        response[String(code)] = { ...errorJsonSchema, description: ERROR_DESCRIPTIONS[code] };
+      }
+    };
+    if (schema['body'] || schema['querystring'] || schema['params']) add(400);
+    if (!isPublic) {
+      add(401);
+      add(403);
+    }
+    if (schema['params']) add(404);
+    add(429);
+  }
+  return { ...schema, response };
+}
+
 export async function registerSwagger(app: FastifyInstance): Promise<void> {
   if (!env.API_DOCS_ENABLED) return;
 
@@ -85,9 +138,28 @@ export async function registerSwagger(app: FastifyInstance): Promise<void> {
           name: 'Notificações',
           description: 'Notificações do usuário e stream em tempo real (SSE)',
         },
+        { name: 'Clientes', description: 'Clientes PF e PJ, com escopo de carteira' },
+        { name: 'Seguradoras', description: 'Seguradoras parceiras e comissão padrão' },
+        { name: 'Ramos e coberturas', description: 'Ramos de seguro e o catálogo de coberturas' },
+        {
+          name: 'Agentes e produtores',
+          description: 'Parceiros comerciais, hierarquia e percentuais de repasse',
+        },
+        {
+          name: 'Itens cobertos',
+          description: 'Veículos, imóveis, vidas e demais bens dos clientes',
+        },
       ],
     },
-    transform: jsonSchemaTransform,
+    transform: (input) => {
+      const out = jsonSchemaTransform(input);
+      // Rotas sem schema (handler do Better Auth, arquivos da documentação) ficam como estão.
+      if (!out.schema) return out;
+      return {
+        ...out,
+        schema: documentResponses(out.schema as Record<string, unknown>, input),
+      };
+    },
     // Mescla os endpoints do Better Auth no mesmo documento OpenAPI.
     transformObject: (documentObject) => {
       if (!('openapiObject' in documentObject)) return documentObject.swaggerObject;

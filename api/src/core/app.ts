@@ -25,6 +25,12 @@ import { invitationsRoutes } from '../modules/users/invitations.routes.js';
 import { auditLogsRoutes } from '../modules/users/audit-logs.routes.js';
 import { brokeragesRoutes } from '../modules/brokerages/brokerages.routes.js';
 import { notificationsRoutes } from '../modules/notifications/notifications.routes.js';
+import { clientsRoutes } from '../modules/clients/clients.routes.js';
+import { insurersRoutes } from '../modules/insurers/insurers.routes.js';
+import { linesRoutes } from '../modules/lines/lines.routes.js';
+import { coveragesRoutes } from '../modules/coverages/coverages.routes.js';
+import { partnersRoutes } from '../modules/partners/partners.routes.js';
+import { coveredItemsRoutes } from '../modules/covered-items/covered-items.routes.js';
 import { closeAllSseStreams } from '../shared/http/sse.js';
 import { notificationsHub } from '../shared/notifications/notifications.hub.js';
 import { basePrisma } from '../shared/db/base-prisma.js';
@@ -77,6 +83,12 @@ export async function buildApp(): Promise<FastifyInstance> {
       await v1.register(invitationsRoutes);
       await v1.register(auditLogsRoutes);
       await v1.register(notificationsRoutes);
+      await v1.register(clientsRoutes);
+      await v1.register(insurersRoutes);
+      await v1.register(linesRoutes);
+      await v1.register(coveragesRoutes);
+      await v1.register(partnersRoutes);
+      await v1.register(coveredItemsRoutes);
     },
     { prefix: '/api/v1' },
   );

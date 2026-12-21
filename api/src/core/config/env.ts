@@ -91,6 +91,10 @@ const schema = z.object({
   REPORT_EXPORT_TTL_DAYS: opt(z.coerce.number().int().positive().default(7)),
   RENEWAL_LEAD_DAYS: opt(z.coerce.number().int().positive().default(60)),
   DASHBOARD_CACHE_TTL_SECONDS: opt(z.coerce.number().int().positive().default(60)),
+
+  // Só o seed de demonstração lê estas chaves (PRD, seção 8.22).
+  SEED_USER_PASSWORD: opt(z.string().optional()),
+  ALLOW_PRODUCTION_SEED: opt(booleanString.default(false)),
 });
 
 type ParsedEnv = z.infer<typeof schema>;

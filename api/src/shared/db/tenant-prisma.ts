@@ -137,3 +137,6 @@ export function getTenantPrisma(ctx: { brokerageId: string | null | undefined })
 
 /** Cliente de transação herdado de um TenantDb (`tenantDb.$transaction(async (tx) => ...)`). */
 export type TenantTx = Parameters<Parameters<TenantDb['$transaction']>[0]>[0];
+
+/** Cliente com tenant ou a transação dele: o que os repositórios de negócio recebem. */
+export type TenantClient = TenantDb | TenantTx;

@@ -12,12 +12,14 @@
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "email:test": "tsx --conditions=development --env-file=../.env src/scripts/send-test-email.ts",
-    "admin:create-superadmin": "tsx --conditions=development --env-file=../.env src/scripts/create-superadmin.ts"
+    "admin:create-superadmin": "tsx --conditions=development --env-file=../.env src/scripts/create-superadmin.ts",
+    "seed": "tsx --conditions=development --env-file=../.env src/scripts/seed.ts"
   },
   "dependencies": {
     "@brokia/shared": "workspace:*",
     "@bull-board/api": "^9.15.0",
     "@bull-board/fastify": "^9.15.0",
+    "@faker-js/faker": "^10.6.0",
     "@fastify/cors": "^11.4.3",
     "@fastify/helmet": "^13.2.1",
     "@fastify/multipart": "^10.1.10",

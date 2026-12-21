@@ -1,10 +1,11 @@
 // Contratos do módulo brokerages (PRD, seções 8.1 e 9.2): planos, cadastro e corretora atual.
 import { z } from 'zod';
 import { PLAN_CODES } from '../plans.js';
-import { isValidCnpj, normalizeCnpj } from '../validators/cnpj.js';
 import {
+  cnpjSchema,
   emailSchema,
   optionalDigits,
+  optionalEmailSchema,
   optionalText,
   optionalUfSchema,
   passwordSchema,
@@ -23,28 +24,11 @@ export const planResponseSchema = z.object({
 });
 export type PlanResponse = z.infer<typeof planResponseSchema>;
 
-export const cnpjSchema = z
-  .string()
-  .transform(normalizeCnpj)
-  .refine(isValidCnpj, { message: 'CNPJ inválido.' });
-
-const optionalEmail = z
-  .string()
-  .trim()
-  .toLowerCase()
-  .max(254)
-  .nullable()
-  .optional()
-  .transform((value) => (value === '' ? null : value))
-  .refine((value) => value == null || z.email().safeParse(value).success, {
-    message: 'E-mail inválido.',
-  });
-
 /** Campos cadastrais editáveis da corretora (todos opcionais; razão social obrigatória no cadastro). */
 const brokerageProfileFields = {
   tradeName: optionalText(150),
   susepCode: optionalText(30),
-  email: optionalEmail,
+  email: optionalEmailSchema,
   phone: optionalDigits(10, 13, 'Telefone inválido.'),
   zipCode: optionalDigits(8, 8, 'CEP inválido.'),
   street: optionalText(150),
