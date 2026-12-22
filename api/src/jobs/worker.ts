@@ -6,6 +6,7 @@ import { logContextStorage } from '../core/hooks/log-context.js';
 import { basePrisma } from '../shared/db/base-prisma.js';
 import { closeQueues } from '../shared/queues/queues.js';
 import { closeRedisConnections, createRedisConnection } from '../shared/redis/redis.js';
+import { processAiSummary } from './processors/ai.js';
 import { processEmailSend } from './processors/email.js';
 import { processReportExport } from './processors/reports.js';
 import {
@@ -35,13 +36,9 @@ const CONCURRENCY: Record<QueueName, number> = {
 
 type Handler = (job: Job, log: Logger) => Promise<unknown>;
 
-const notYetAvailable: Handler = async (job) => {
-  throw new UnrecoverableError(`Processing of ${job.name} is not available in this version yet.`);
-};
-
 const HANDLERS: Record<JobName, Handler> = {
   'email.send': processEmailSend as Handler,
-  'ai.summary': notYetAvailable,
+  'ai.summary': processAiSummary as Handler,
   'reports.export': processReportExport as Handler,
   'maintenance.fanout': processFanout as Handler,
   ...Object.fromEntries(

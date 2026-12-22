@@ -7,6 +7,12 @@
 import { formatMoney } from './format';
 
 const MESSAGES: Record<string, string> = {
+  // IA: resumos e chat (Sprint 19)
+  'A summary is already being generated for this record.':
+    'Já existe um resumo em andamento para este registro.',
+  'Wait for the previous answer to finish.': 'Aguarde a resposta anterior terminar.',
+  'Chat session not found.': 'Conversa não encontrada.',
+  'Message not found.': 'Mensagem não encontrada.',
   // Relatórios e exportações (Sprint 17)
   'Export not found.': 'Exportação não encontrada.',
   'The export has expired. Generate it again.': 'A exportação expirou. Gere o relatório de novo.',

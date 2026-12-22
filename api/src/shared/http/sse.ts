@@ -84,7 +84,9 @@ export function openSse(
     options.heartbeatMs ?? SSE_HEARTBEAT_MS,
   );
   heartbeat.unref();
-  request.raw.on('close', finish);
+  // O 'close' da RESPOSTA indica a conexão encerrada pelo cliente. O do request não serve: em POST
+  // ele sai logo depois da leitura do corpo (Node ≥ 16) e fecharia o stream do chat na hora.
+  raw.on('close', finish);
   raw.on('error', finish);
   openStreams.add(stream);
 

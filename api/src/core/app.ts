@@ -41,6 +41,8 @@ import { commissionsRoutes } from '../modules/commissions/commissions.routes.js'
 import { crmRoutes } from '../modules/crm/crm.routes.js';
 import { dashboardRoutes } from '../modules/dashboard/dashboard.routes.js';
 import { reportsRoutes } from '../modules/reports/reports.routes.js';
+import { aiRoutes } from '../modules/ai/ai.routes.js';
+import { chatRoutes } from '../modules/chat/chat.routes.js';
 import { closeAllSseStreams } from '../shared/http/sse.js';
 import { notificationsHub } from '../shared/notifications/notifications.hub.js';
 import { basePrisma } from '../shared/db/base-prisma.js';
@@ -109,6 +111,8 @@ export async function buildApp(): Promise<FastifyInstance> {
       await v1.register(crmRoutes);
       await v1.register(dashboardRoutes);
       await v1.register(reportsRoutes);
+      await v1.register(aiRoutes);
+      await v1.register(chatRoutes);
     },
     { prefix: '/api/v1' },
   );

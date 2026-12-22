@@ -165,6 +165,10 @@ export function updateClient(
   return db.client.update({ where: { id }, data, select: { id: true } });
 }
 
+export function deleteAiSummary(db: TenantClient, clientId: string) {
+  return db.aiSummary.deleteMany({ where: { entityType: 'CLIENT', entityId: clientId } });
+}
+
 export function deleteClient(db: TenantClient, id: string) {
   return db.client.delete({ where: { id } });
 }

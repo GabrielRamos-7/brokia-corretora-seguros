@@ -281,6 +281,8 @@ export async function remove(ctx: RequestContext, id: string): Promise<void> {
     if (!row) throw new NotFoundError(NOT_FOUND);
     if (Object.values(row._count).some((count) => count > 0)) throw new ConflictError(HAS_LINKS);
 
+    // O resumo com IA não tem FK (D-85): sai na mesma transação.
+    await repo.deleteAiSummary(tx, id);
     await repo.deleteClient(tx, id);
     await audit.record(tx, ctx, {
       action: 'client.delete',

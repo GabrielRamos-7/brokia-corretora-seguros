@@ -1,5 +1,5 @@
 // CRM (PRD, seções 8.13 e 9.14). Só HTTP: valida, chama um serviço e responde. O resumo com IA
-// da negociação (`POST /crm/deals/:id/ai-summary`) chega com o módulo ai.
+// da negociação (`POST /crm/deals/:id/ai-summary`) fica em modules/ai.
 import {
   DEAL_SORT_FIELDS,
   activityCreateBodySchema,

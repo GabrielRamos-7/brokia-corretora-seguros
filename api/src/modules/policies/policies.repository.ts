@@ -389,6 +389,56 @@ export function listInstallments(db: TenantClient, policyId: string) {
   });
 }
 
+export interface InstallmentSearchFilter {
+  status?: Prisma.PolicyInstallmentWhereInput['status'];
+  dueFrom?: Date;
+  dueTo?: Date;
+}
+
+function installmentSearchWhere(
+  scope: PortfolioScope,
+  filter: InstallmentSearchFilter,
+): Prisma.PolicyInstallmentWhereInput {
+  return {
+    ...(filter.status ? { status: filter.status } : {}),
+    ...(filter.dueFrom || filter.dueTo
+      ? {
+          dueDate: {
+            ...(filter.dueFrom ? { gte: filter.dueFrom } : {}),
+            ...(filter.dueTo ? { lte: filter.dueTo } : {}),
+          },
+        }
+      : {}),
+    policy: policyScopeWhere(scope),
+  };
+}
+
+/** Parcelas de todas as apólices da carteira (consulta do assistente), por vencimento. */
+export function searchInstallments(
+  db: TenantClient,
+  scope: PortfolioScope,
+  filter: InstallmentSearchFilter,
+  take: number,
+) {
+  return db.policyInstallment.findMany({
+    where: installmentSearchWhere(scope, filter),
+    select: {
+      ...installmentSelect,
+      policy: { select: { id: true, policyNumber: true, client: ref } },
+    },
+    orderBy: [{ dueDate: 'asc' }, { sequence: 'asc' }],
+    take,
+  });
+}
+
+export function countInstallments(
+  db: TenantClient,
+  scope: PortfolioScope,
+  filter: InstallmentSearchFilter,
+) {
+  return db.policyInstallment.count({ where: installmentSearchWhere(scope, filter) });
+}
+
 export function findInstallment(db: TenantClient, policyId: string, installmentId: string) {
   return db.policyInstallment.findFirst({
     where: { id: installmentId, policyId },

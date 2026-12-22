@@ -1,5 +1,5 @@
 // Sinistros (PRD, seção 9.11). Só HTTP: valida, chama um serviço e responde. Não existe DELETE:
-// sinistro nunca é excluído. O resumo com IA (`/claims/:id/ai-summary`) chega na Sprint 19.
+// sinistro nunca é excluído. O resumo com IA (`/claims/:id/ai-summary`) fica em modules/ai.
 import {
   CLAIM_SORT_FIELDS,
   claimCreateBodySchema,

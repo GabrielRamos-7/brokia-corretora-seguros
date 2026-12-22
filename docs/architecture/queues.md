@@ -73,8 +73,10 @@ na transação do job e publicadas depois do commit. As regras estão em
 (`processors/cleanup.ts`) apaga exportações vencidas, arquivos de anexos excluídos há 30+ dias,
 temporários com mais de 24 h e notificações lidas há mais de 90 dias, e `reports.export`
 (`processors/reports.ts`) gera as exportações de relatórios (ver
-[Dashboard e relatórios](../domain/dashboard-reports)). `sessions.cleanup` e `ai.stale-unlock`
-ainda só registram a execução.
+[Dashboard e relatórios](../domain/dashboard-reports)). Desde a Sprint 19, `ai.summary`
+(`processors/ai.ts`) gera os resumos com IA e `ai.stale-unlock` marca como FAILED os resumos
+parados há mais de 15 minutos sem job na fila (ver [IA: resumos e chat](./ai)).
+`sessions.cleanup` ainda só registra a execução.
 
 ## Contexto e falhas
 

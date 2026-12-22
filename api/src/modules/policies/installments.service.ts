@@ -70,6 +70,47 @@ export async function list(ctx: RequestContext, policyId: string): Promise<Insta
   return (await repo.listInstallments(db, policyId)).map(toResponse);
 }
 
+/**
+ * Parcelas de toda a carteira do usuário por status e vencimento (somente leitura; usada pelo
+ * assistente de IA). Devolve no máximo `limit` linhas e o total encontrado.
+ */
+export async function search(
+  ctx: RequestContext,
+  query: {
+    status?: InstallmentResponse['status'];
+    dueDateFrom?: string;
+    dueDateTo?: string;
+    limit: number;
+  },
+): Promise<{
+  total: number;
+  data: (InstallmentResponse & {
+    policyNumber: string;
+    client: { id: string; name: string };
+  })[];
+}> {
+  assertCan(ctx, 'installment', 'read');
+  const db = getTenantPrisma(ctx);
+  const scope = buildPortfolioScope(ctx);
+  const filter: repo.InstallmentSearchFilter = {
+    status: query.status,
+    dueFrom: query.dueDateFrom ? parseDateOnly(query.dueDateFrom) : undefined,
+    dueTo: query.dueDateTo ? parseDateOnly(query.dueDateTo) : undefined,
+  };
+  const [total, rows] = await Promise.all([
+    repo.countInstallments(db, scope, filter),
+    repo.searchInstallments(db, scope, filter, query.limit),
+  ]);
+  return {
+    total,
+    data: rows.map((row) => ({
+      ...toResponse(row),
+      policyNumber: row.policy.policyNumber,
+      client: row.policy.client,
+    })),
+  };
+}
+
 export async function pay(
   ctx: RequestContext,
   policyId: string,

@@ -1,6 +1,7 @@
 // Jobs periódicos da fila maintenance (PRD, seção 10.3).
 import { UnrecoverableError, type Job } from 'bullmq';
 import type { Logger } from '../../core/logger.js';
+import { unlockStaleSummaries } from '../../modules/ai/ai.service.js';
 import * as installmentsService from '../../modules/policies/installments.service.js';
 import * as policiesService from '../../modules/policies/policies.service.js';
 import * as proposalsService from '../../modules/proposals/proposals.service.js';
@@ -76,15 +77,18 @@ export async function processTenantMaintenance(
 }
 
 /**
- * Jobs de plataforma. `maintenance.cleanup` está implementado; `sessions.cleanup` e
- * `ai.stale-unlock` chegam com os módulos correspondentes.
+ * Jobs de plataforma. `maintenance.cleanup` e `ai.stale-unlock` estão implementados;
+ * `sessions.cleanup` chega com o módulo correspondente.
  */
 export async function processPlatformMaintenance(
   job: Job,
   log: Logger,
-): Promise<{ job: PlatformMaintenanceJob; skipped?: true } & Partial<CleanupResult>> {
+): Promise<
+  { job: PlatformMaintenanceJob; skipped?: true; unlocked?: number } & Partial<CleanupResult>
+> {
   const name = job.name as PlatformMaintenanceJob;
   if (name === 'maintenance.cleanup') return { job: name, ...(await runMaintenanceCleanup(log)) };
+  if (name === 'ai.stale-unlock') return { job: name, ...(await unlockStaleSummaries(log)) };
   log.info({ job: name }, 'job de manutenção sem ação nesta versão');
   return { job: name, skipped: true };
 }

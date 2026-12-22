@@ -22,6 +22,7 @@ const config = withMermaid(
             { text: 'Multi-tenant', link: '/architecture/multi-tenant' },
             { text: 'Filas e jobs', link: '/architecture/queues' },
             { text: 'Autenticação e permissões', link: '/architecture/auth' },
+            { text: 'IA: resumos e chat', link: '/architecture/ai' },
           ],
         },
         {
@@ -67,6 +68,7 @@ const config = withMermaid(
             { text: 'Sprint 16 — CRM (telas)', link: '/sprints/16' },
             { text: 'Sprint 17 — Dashboard e relatórios', link: '/sprints/17' },
             { text: 'Sprint 18 — Dashboard e relatórios (telas)', link: '/sprints/18' },
+            { text: 'Sprint 19 — IA: resumos e chat', link: '/sprints/19' },
           ],
         },
       ],
