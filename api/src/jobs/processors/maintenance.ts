@@ -1,6 +1,11 @@
 // Jobs periódicos da fila maintenance (PRD, seção 10.3).
-import type { Job } from 'bullmq';
+import { UnrecoverableError, type Job } from 'bullmq';
 import type { Logger } from '../../core/logger.js';
+import * as installmentsService from '../../modules/policies/installments.service.js';
+import * as policiesService from '../../modules/policies/policies.service.js';
+import * as proposalsService from '../../modules/proposals/proposals.service.js';
+import * as renewalsService from '../../modules/renewals/renewals.service.js';
+import { todayInSaoPaulo } from '../../shared/date/date.js';
 import { basePrisma } from '../../shared/db/base-prisma.js';
 import { enqueue } from '../../shared/queues/queues.js';
 import {
@@ -38,20 +43,35 @@ export async function processFanout(
 }
 
 /**
- * Jobs filhos por corretora. As regras de cada um (expirar apólices e propostas, marcar parcelas
- * vencidas, criar renovações) chegam com os serviços dos módulos nas próximas sprints; até lá o
- * processor só monta o contexto de sistema e registra a execução.
+ * Jobs filhos por corretora (PRD, seção 10.3), com o contexto de sistema da corretora. Todos são
+ * idempotentes: escritas com `updateMany` condicional, `unique` ou `dedupeKey`.
  */
 export async function processTenantMaintenance(
   job: Job<TenantSystemJobPayload>,
   log: Logger,
-): Promise<{ job: TenantMaintenanceJob; skipped: true }> {
+): Promise<{ job: TenantMaintenanceJob } & Record<string, number | string>> {
   const ctx = systemContext(job.data.brokerageId, job.id ?? 'sem-id');
-  log.info(
-    { job: job.name, brokerageId: ctx.brokerageId },
-    'job de manutenção sem ação nesta versão',
-  );
-  return { job: job.name as TenantMaintenanceJob, skipped: true };
+  const name = job.name as TenantMaintenanceJob;
+  const today = todayInSaoPaulo();
+  let result: Record<string, number>;
+  switch (name) {
+    case 'policies.expire':
+      result = { expired: await policiesService.expireDue(ctx, today) };
+      break;
+    case 'proposals.expire':
+      result = { expired: await proposalsService.expireDue(ctx, today) };
+      break;
+    case 'installments.mark-overdue':
+      result = await installmentsService.markOverdueAndNotify(ctx, today);
+      break;
+    case 'renewals.scan':
+      result = await renewalsService.runScan(ctx, today);
+      break;
+    default:
+      throw new UnrecoverableError(`Unknown maintenance job: ${String(name)}`);
+  }
+  log.info({ job: name, brokerageId: ctx.brokerageId, today, ...result }, 'manutenção concluída');
+  return { job: name, today, ...result };
 }
 
 /** Jobs de plataforma (limpezas e destrave de IA), implementados com os módulos correspondentes. */

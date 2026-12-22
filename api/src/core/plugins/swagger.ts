@@ -149,6 +149,12 @@ export async function registerSwagger(app: FastifyInstance): Promise<void> {
           name: 'Covered items',
           description: 'Vehicles, properties, lives and other client assets',
         },
+        { name: 'Proposals', description: 'Proposals, items, coverages and status flow' },
+        { name: 'Policies', description: 'Policies generated from proposals and installments' },
+        { name: 'Attachments', description: 'Files of clients, proposals, policies and claims' },
+        { name: 'Endorsements', description: 'Policy changes requested to the insurer' },
+        { name: 'Claims', description: 'Claims of a covered item, with status history' },
+        { name: 'Renewals', description: 'Renewal of expiring policies' },
       ],
     },
     transform: (input) => {

@@ -9,7 +9,12 @@ import { audit } from '../../shared/audit/audit.service.js';
 import { assertCan } from '../../shared/auth/assert-can.js';
 import { buildPortfolioScope } from '../../shared/auth/portfolio-scope.js';
 import type { RequestContext } from '../../shared/context/request-context.js';
-import { formatDateOnly, parseDateOnly, todayInSaoPaulo } from '../../shared/date/date.js';
+import {
+  formatDateBr,
+  formatDateOnly,
+  parseDateOnly,
+  todayInSaoPaulo,
+} from '../../shared/date/date.js';
 import { getTenantPrisma, type TenantClient } from '../../shared/db/tenant-prisma.js';
 import {
   ConflictError,
@@ -17,6 +22,12 @@ import {
   ValidationError,
 } from '../../shared/errors/domain-errors.js';
 import { toApi } from '../../shared/money/money.js';
+import { publishNotifications } from '../../shared/notifications/notifications.publisher.js';
+import {
+  insertNotifications,
+  type NewNotification,
+} from '../notifications/notifications.service.js';
+import { managerUserIds, memberUserIds, partnerUserIds } from '../notifications/recipients.js';
 import * as repo from './policies.repository.js';
 
 const INSTALLMENT_NOT_FOUND = 'Installment not found.';
@@ -149,8 +160,7 @@ export async function revertPayment(
 }
 
 /**
- * Parcelas `PENDING` vencidas → `OVERDUE`. Usado pelo job diário `installments.mark-overdue`
- * (ligado ao worker, com as notificações, na Sprint 11) e pelo seed. Idempotente.
+ * Parcelas `PENDING` vencidas → `OVERDUE`, sem avisos. Usado pelo seed. Idempotente.
  */
 export async function markOverdue(
   ctx: RequestContext,
@@ -158,4 +168,66 @@ export async function markOverdue(
 ): Promise<Array<{ id: string; policyId: string }>> {
   assertCan(ctx, 'installment', 'pay');
   return repo.markOverdue(getTenantPrisma(ctx), parseDateOnly(today));
+}
+
+/**
+ * Job diário `installments.mark-overdue` (PRD, seções 8.8.4 e 10.3): marca as vencidas e, na mesma
+ * transação, avisa o usuário do produtor da apólice e os gestores (owner/admin/manager), com
+ * `dedupeKey = installment-overdue:<id>`. Rodar de novo não marca nem avisa nada em dobro. As
+ * notificações são publicadas depois do commit.
+ */
+export async function markOverdueAndNotify(
+  ctx: RequestContext,
+  today: string = todayInSaoPaulo(),
+): Promise<{ marked: number; notified: number }> {
+  assertCan(ctx, 'installment', 'pay');
+  const managers = await managerUserIds(ctx.brokerageId);
+  const { marked, events } = await getTenantPrisma(ctx).$transaction(
+    async (tx) => {
+      const rows = await repo.markOverdue(tx, parseDateOnly(today));
+      if (rows.length === 0) return { marked: 0, events: [] };
+      const details = await repo.findOverdueDetails(
+        tx,
+        rows.map((row) => row.id),
+      );
+      const producers = await partnerUserIds(
+        tx,
+        details.map((row) => row.policy.producerId),
+      );
+      const members = await memberUserIds(ctx.brokerageId, [...producers.values()]);
+
+      const notifications: NewNotification[] = [];
+      for (const row of details) {
+        const recipients = new Set(managers);
+        const producerUser = row.policy.producerId
+          ? producers.get(row.policy.producerId)
+          : undefined;
+        if (producerUser && members.has(producerUser)) recipients.add(producerUser);
+        for (const userId of recipients) {
+          notifications.push({
+            userId,
+            type: 'INSTALLMENT_OVERDUE',
+            title: 'Parcela vencida',
+            body: `A parcela ${row.label} da apólice ${row.policy.policyNumber} (${row.policy.client.name}) venceu em ${formatDateBr(formatDateOnly(row.dueDate))}.`,
+            link: `/policies/${row.policy.id}`,
+            dedupeKey: `installment-overdue:${row.id}`,
+          });
+        }
+        await audit.record(tx, ctx, {
+          action: 'installment.mark_overdue',
+          entityType: 'policy_installment',
+          entityId: row.id,
+          before: { status: 'PENDING' },
+          after: { status: 'OVERDUE', policyId: row.policy.id, label: row.label },
+        });
+      }
+      return {
+        marked: rows.length,
+        events: await insertNotifications(tx, ctx.brokerageId, notifications),
+      };
+    },
+    { timeout: 60_000 },
+  );
+  await publishNotifications(events);
+  return { marked, notified: events.length };
 }

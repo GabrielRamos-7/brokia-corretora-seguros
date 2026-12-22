@@ -35,6 +35,17 @@ export function currentYearInSaoPaulo(now: Date = new Date()): number {
   return Number(todayInSaoPaulo(now).slice(0, 4));
 }
 
+/** Dias de `from` até `to` ('YYYY-MM-DD'); negativo quando `to` é anterior. */
+export function daysBetween(from: string, to: string): number {
+  return Math.round((parseDateOnly(to).getTime() - parseDateOnly(from).getTime()) / 86_400_000);
+}
+
+/** 'YYYY-MM-DD' → 'DD/MM/YYYY' (textos de notificação). */
+export function formatDateBr(value: string): string {
+  const [year, month, day] = value.slice(0, 10).split('-');
+  return `${day}/${month}/${year}`;
+}
+
 /** Soma dias a uma data 'YYYY-MM-DD'. */
 export function addDays(value: string, days: number): string {
   const d = parseDateOnly(value);

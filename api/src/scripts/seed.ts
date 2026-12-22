@@ -31,6 +31,7 @@ import { createCredentialUser, hashUserPassword } from '../shared/auth/credentia
 import type { RequestContext } from '../shared/context/request-context.js';
 import { basePrisma } from '../shared/db/base-prisma.js';
 import { getTenantPrisma } from '../shared/db/tenant-prisma.js';
+import { seedPostSale } from './seed-post-sale.js';
 import { seedProposalsAndPolicies } from './seed-proposals.js';
 
 const log = createLogger('script');
@@ -586,6 +587,18 @@ async function hasSeededProposals(ctx: RequestContext): Promise<boolean> {
   return (await getTenantPrisma(ctx).proposal.count({ where: { createdById: null } })) > 0;
 }
 
+// ---------- Renovações, endossos e sinistros (Sprint 11) ----------
+
+async function seedPostSaleStage(ctx: RequestContext, index: number) {
+  faker.seed(SEED + 1100 + index);
+  return seedPostSale(ctx, faker);
+}
+
+/** A etapa já rodou? Sinistros do seed são abertos pelo contexto de sistema (`createdById` nulo). */
+async function hasSeededPostSale(ctx: RequestContext): Promise<boolean> {
+  return (await getTenantPrisma(ctx).claim.count({ where: { createdById: null } })) > 0;
+}
+
 /**
  * Banco com o seed de uma sprint anterior: aplica só as etapas que faltam em cada corretora de
  * demonstração, sem mexer no que já existe. Devolve quantas corretoras foram completadas.
@@ -600,10 +613,18 @@ async function seedMissingStages(): Promise<number> {
     });
     if (!brokerage) continue;
     const ctx = systemContext(brokerage.id, 'seed');
-    if (await hasSeededProposals(ctx)) continue;
-    const result = await seedProposalStage(ctx, index);
-    log.info({ brokerage: demo.name, ...result }, 'propostas e apólices de demonstração criadas');
-    completed += 1;
+    let changed = false;
+    if (!(await hasSeededProposals(ctx))) {
+      const result = await seedProposalStage(ctx, index);
+      log.info({ brokerage: demo.name, ...result }, 'propostas e apólices de demonstração criadas');
+      changed = true;
+    }
+    if (!(await hasSeededPostSale(ctx))) {
+      const result = await seedPostSaleStage(ctx, index);
+      log.info({ brokerage: demo.name, ...result }, 'renovações, endossos e sinistros criados');
+      changed = true;
+    }
+    if (changed) completed += 1;
   }
   return completed;
 }
@@ -646,6 +667,7 @@ async function main() {
     const clientList = await seedClients(ctx, producerIds);
     await seedCoveredItems(ctx, clientList);
     await seedProposalStage(ctx, index);
+    await seedPostSaleStage(ctx, index);
     log.info({ brokerage: demo.name }, 'corretora de demonstração criada');
     summary.push(
       `${demo.name}: ${USER_SLOTS.map(({ slot }) => emailOf(demo.key, slot)).join(', ')}`,

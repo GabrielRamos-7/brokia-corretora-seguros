@@ -30,6 +30,7 @@ const config = withMermaid(
             { text: 'Onboarding, membros e convites', link: '/domain/onboarding' },
             { text: 'Cadastros', link: '/domain/registrations' },
             { text: 'Propostas, apólices e anexos', link: '/domain/proposals-policies' },
+            { text: 'Pós-venda: endossos, sinistros e renovações', link: '/domain/post-sale' },
           ],
         },
         {
@@ -55,6 +56,7 @@ const config = withMermaid(
             { text: 'Sprint 7 — Cadastros', link: '/sprints/07' },
             { text: 'Sprint 9 — Propostas, apólices e anexos', link: '/sprints/09' },
             { text: 'Sprint 10 — Propostas, apólices e anexos (telas)', link: '/sprints/10' },
+            { text: 'Sprint 11 — Endossos, sinistros e renovações', link: '/sprints/11' },
           ],
         },
       ],

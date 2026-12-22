@@ -91,7 +91,7 @@ async function loadSupport(ctx: RequestContext) {
 
 type Support = Awaited<ReturnType<typeof loadSupport>>;
 
-function money(faker: Faker, min: number, max: number): string {
+export function money(faker: Faker, min: number, max: number): string {
   return `${faker.number.int({ min, max })}.${String(faker.number.int(99)).padStart(2, '0')}`;
 }
 
@@ -203,7 +203,7 @@ async function advance(faker: Faker, ctx: RequestContext, id: string, target: Ta
 }
 
 /** Paga ~88% das parcelas já vencidas (as demais viram OVERDUE no fim). */
-async function payDueInstallments(
+export async function payDueInstallments(
   faker: Faker,
   ctx: RequestContext,
   policyId: string,

@@ -5,7 +5,6 @@ import {
   type CoverageSelection,
   type ProposalCalculateBody,
   type ProposalCalculateResponse,
-  type ProposalCoverageInput,
   type ProposalCreateBody,
   type ProposalItemCreateBody,
   type ProposalItemResponse,
@@ -46,6 +45,7 @@ import {
 import { D, toApi, type DecimalValue } from '../../shared/money/money.js';
 import { nextSequenceNumber } from '../../shared/sequences/sequences.js';
 import { findClientRef } from '../clients/clients.repository.js';
+import { assertBasicIncluded, buildCoverages, type CoverageCatalog } from './coverage-selection.js';
 import { calculatePricing, planInstallments } from './pricing.js';
 import * as repo from './proposals.repository.js';
 
@@ -379,43 +379,7 @@ async function loadClient(db: TenantClient, ctx: RequestContext, id: string) {
 
 // ---------- Itens e coberturas ----------
 
-type Catalog = Awaited<ReturnType<typeof repo.findLineCoverages>>;
-
-function assertBasicIncluded(catalog: Catalog, coverageIds: ReadonlySet<string>) {
-  const basic = catalog.find((coverage) => coverage.isBasic && coverage.status === 'ACTIVE');
-  if (basic && !coverageIds.has(basic.id)) {
-    throw new ValidationError(`Include the basic coverage "${basic.name}" of the line.`, {
-      coverageId: basic.id,
-    });
-  }
-}
-
-/** Monta o snapshot das coberturas (D-87): código, nome e básica vêm do catálogo do ramo. */
-function buildCoverages(catalog: Catalog, inputs: ProposalCoverageInput[]): CoverageSelection[] {
-  const byId = new Map(catalog.map((coverage) => [coverage.id, coverage]));
-  const selections = inputs.map((input): CoverageSelection => {
-    const coverage = byId.get(input.coverageId);
-    if (!coverage || coverage.status !== 'ACTIVE') {
-      throw new ValidationError(
-        'The coverage does not belong to the proposal line or is inactive.',
-        {
-          coverageId: input.coverageId,
-        },
-      );
-    }
-    return {
-      coverageId: coverage.id,
-      code: coverage.code,
-      name: coverage.name,
-      isBasic: coverage.isBasic,
-      insuredAmount: toApi(input.insuredAmount),
-      deductibleAmount: input.deductibleAmount != null ? toApi(input.deductibleAmount) : null,
-      premiumAmount: input.premiumAmount != null ? toApi(input.premiumAmount) : null,
-    };
-  });
-  assertBasicIncluded(catalog, new Set(selections.map((selection) => selection.coverageId)));
-  return selections;
-}
+type Catalog = CoverageCatalog;
 
 async function assertCoveredItem(db: TenantClient, clientId: string, coveredItemId: string) {
   const item = await repo.findCoveredItemRef(db, coveredItemId);

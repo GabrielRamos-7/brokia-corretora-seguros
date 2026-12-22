@@ -18,4 +18,7 @@ export * from './contracts/proposals.js';
 export * from './contracts/policies.js';
 export * from './contracts/installments.js';
 export * from './contracts/attachments.js';
+export * from './contracts/endorsements.js';
+export * from './contracts/claims.js';
+export * from './contracts/renewals.js';
 export * from './covered-item-details.js';

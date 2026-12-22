@@ -385,3 +385,29 @@ export async function cancel(
     return toResponse(tx, after);
   });
 }
+
+// ---------- Expiração (job diário `policies.expire`) ----------
+
+/** `ACTIVE` com `endDate < hoje` → `EXPIRED`. Idempotente: `updateMany` condicional por status. */
+export async function expireDue(
+  ctx: RequestContext,
+  today: string = todayInSaoPaulo(),
+): Promise<number> {
+  assertCan(ctx, 'policy', 'cancel');
+  return getTenantPrisma(ctx).$transaction(
+    async (tx) => {
+      const rows = await repo.expireDue(tx, parseDateOnly(today));
+      for (const row of rows) {
+        await audit.record(tx, ctx, {
+          action: 'policy.expire',
+          entityType: 'policy',
+          entityId: row.id,
+          before: { status: 'ACTIVE' },
+          after: { status: 'EXPIRED', policyNumber: row.policyNumber },
+        });
+      }
+      return rows.length;
+    },
+    { timeout: 60_000 },
+  );
+}

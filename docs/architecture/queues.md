@@ -63,8 +63,14 @@ Todos usam a fila `maintenance`, com `tz: America/Sao_Paulo`. Os jobs com filho 
 | `ai-stale-unlock`      | `*/10 * * * *` | (sem filho)                 |
 
 Executar qualquer job periódico duas vezes nunca duplica registros: as escritas usam `updateMany`
-condicional, `unique` ou `dedupeKey`. As regras de cada job chegam com os módulos correspondentes;
-até lá os processors só registram a execução.
+condicional, `unique` ou `dedupeKey`.
+
+Os quatro jobs filhos (`processors/maintenance.ts`, desde a Sprint 11) chamam os serviços com
+`systemContext(brokerageId)`: `policiesService.expireDue`, `proposalsService.expireDue`,
+`installmentsService.markOverdueAndNotify` e `renewalsService.runScan`. As notificações são gravadas
+na transação do job e publicadas depois do commit. As regras estão em
+[Pós-venda](../domain/post-sale#jobs-periodicos). Os jobs de plataforma (`sessions.cleanup`,
+`maintenance.cleanup`, `ai.stale-unlock`) ainda só registram a execução.
 
 ## Contexto e falhas
 

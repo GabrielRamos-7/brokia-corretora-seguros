@@ -347,6 +347,15 @@ export function cancelDraftProposal(db: TenantClient, proposalId: string, reason
   });
 }
 
+/** Job diário `policies.expire`: `ACTIVE` com `endDate < hoje` → `EXPIRED` (condicional). */
+export function expireDue(db: TenantClient, today: Date) {
+  return db.policy.updateManyAndReturn({
+    where: { status: 'ACTIVE', endDate: { lt: today } },
+    data: { status: 'EXPIRED' },
+    select: { id: true, policyNumber: true },
+  });
+}
+
 // ---------- Parcelas ----------
 
 export const installmentSelect = {
@@ -429,5 +438,25 @@ export function markOverdue(db: TenantClient, today: Date) {
     where: { status: 'PENDING', dueDate: { lt: today } },
     data: { status: 'OVERDUE' },
     select: { id: true, policyId: true },
+  });
+}
+
+/** Dados das parcelas recém-vencidas para os avisos (`installments.mark-overdue`). */
+export function findOverdueDetails(db: TenantClient, ids: readonly string[]) {
+  return db.policyInstallment.findMany({
+    where: { id: { in: [...ids] } },
+    select: {
+      id: true,
+      label: true,
+      dueDate: true,
+      policy: {
+        select: {
+          id: true,
+          policyNumber: true,
+          producerId: true,
+          client: { select: { name: true } },
+        },
+      },
+    },
   });
 }

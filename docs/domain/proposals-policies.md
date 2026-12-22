@@ -84,8 +84,8 @@ stateDiagram-v2
   `PENDING`. A exclusão (soft delete) também libera a negociação de origem.
 - `PROPOSAL_TRANSITIONS` (em `@brokia/shared`) lista as transições manuais, para o frontend
   mostrar só os botões possíveis; a decisão é sempre da API.
-- A expiração está em `proposalsService.expireDue`; o processor do job `proposals.expire` é ligado
-  ao worker na Sprint 11.
+- A expiração está em `proposalsService.expireDue`, chamada pelo job diário `proposals.expire`
+  (Sprint 11; ver [Pós-venda](./post-sale#jobs-periodicos)).
 
 ## Apólices
 
@@ -166,7 +166,7 @@ stateDiagram-v2
 | ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Pagar              | Parcela `PENDING/OVERDUE` de apólice não cancelada; `paidAt ≤ hoje`. A comissão `REGULAR` e os repasses nascem nesta transação a partir da Sprint 13                                          |
 | Desfazer pagamento | Parcela `PAID` de apólice não cancelada. Comissão da parcela `SETTLED` → `409`; `PENDING` → `CANCELLED` e repasses `REVERSED`. A parcela volta a `PENDING` ou `OVERDUE` conforme o vencimento |
-| Vencidas           | `installmentsService.markOverdue`; o processor `installments.mark-overdue` (com notificações) é ligado ao worker na Sprint 11                                                                 |
+| Vencidas           | Job diário `installments.mark-overdue` (`installmentsService.markOverdueAndNotify`), com aviso ao produtor e aos gestores; ver [Pós-venda](./post-sale#jobs-periodicos)                       |
 
 ## Anexos
 
