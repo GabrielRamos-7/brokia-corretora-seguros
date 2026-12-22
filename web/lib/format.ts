@@ -32,6 +32,48 @@ export function formatDateOnly(value: string | null | undefined): string {
   return year && month && day ? `${day}/${month}/${year}` : value;
 }
 
+const dateOnlyFmt = new Intl.DateTimeFormat('en-CA', {
+  timeZone: TZ,
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
+
+/** Hoje em São Paulo como `AAAA-MM-DD` (valor inicial de campos de data). */
+export function todayDateOnly(now = new Date()): string {
+  return dateOnlyFmt.format(now);
+}
+
+/**
+ * Soma anos a uma data `AAAA-MM-DD` (sugestão de fim de vigência no formulário; a API valida).
+ * 29/02 vira 28/02 em ano não bissexto.
+ */
+export function addYearsDateOnly(value: string, years: number): string {
+  const [y, m, d] = value.split('-').map(Number);
+  if (!y || !m || !d) return '';
+  const lastDay = new Date(Date.UTC(y + years, m, 0)).getUTCDate();
+  const day = Math.min(d, lastDay);
+  return `${y + years}-${String(m).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+}
+
+/** Período de vigência "dd/mm/aaaa – dd/mm/aaaa". */
+export function formatTerm(start: string, end: string): string {
+  return `${formatDateOnly(start)} – ${formatDateOnly(end)}`;
+}
+
+/** Tamanho de arquivo: 820 B, 12,4 KB, 3,1 MB. */
+export function formatFileSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  const units = ['KB', 'MB', 'GB'];
+  let value = bytes / 1024;
+  let unit = 0;
+  while (value >= 1024 && unit < units.length - 1) {
+    value /= 1024;
+    unit += 1;
+  }
+  return `${new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 }).format(value)} ${units[unit]}`;
+}
+
 /** dd/mm/aaaa hh:mm */
 export function formatDateTime(value: string | Date): string {
   return dateTimeFmt.format(typeof value === 'string' ? new Date(value) : value);

@@ -26,6 +26,17 @@ function buildUrl(path: string, query?: Query): string {
 
 /** Chama a API e devolve o JSON (ou `undefined` em 204). Erros viram ApiError. */
 export async function api<T>(path: string, options: ApiRequestOptions = {}): Promise<T> {
+  return (await apiWithStatus<T>(path, options)).data;
+}
+
+/**
+ * Como `api`, mas devolve também o status HTTP: rotas idempotentes respondem 201 (criado) ou 200
+ * (já existia), e a tela mostra mensagens diferentes (ex.: gerar apólice).
+ */
+export async function apiWithStatus<T>(
+  path: string,
+  options: ApiRequestOptions = {},
+): Promise<{ status: number; data: T }> {
   const { method = 'GET', body, query, signal } = options;
   let response: Response;
   try {
@@ -47,9 +58,51 @@ export async function api<T>(path: string, options: ApiRequestOptions = {}): Pro
     throw new ApiError(0, 'NETWORK_ERROR', NETWORK_ERROR_MESSAGE);
   }
   if (!response.ok) throw await toApiError(response);
-  if (response.status === 204) return undefined as T;
+  if (response.status === 204) return { status: 204, data: undefined as T };
   const text = await response.text();
-  return (text ? JSON.parse(text) : undefined) as T;
+  return { status: response.status, data: (text ? JSON.parse(text) : undefined) as T };
+}
+
+export interface UploadOptions {
+  /** Campos de texto enviados antes do arquivo. */
+  fields: Record<string, string>;
+  file: File;
+  /** Progresso do envio, de 0 a 1. */
+  onProgress?: (fraction: number) => void;
+  signal?: AbortSignal;
+}
+
+/**
+ * Envio `multipart/form-data` com progresso (anexos, seção 12.5). Usa XMLHttpRequest porque o
+ * `fetch` não informa o progresso do upload. Erros viram ApiError como em `api`.
+ */
+export function uploadFile<T>(path: string, options: UploadOptions): Promise<T> {
+  const { fields, file, onProgress, signal } = options;
+  const form = new FormData();
+  for (const [key, value] of Object.entries(fields)) form.append(key, value);
+  form.append('file', file);
+
+  return new Promise<T>((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', buildUrl(path));
+    xhr.withCredentials = true;
+    xhr.setRequestHeader('accept', 'application/json');
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable) onProgress?.(event.loaded / event.total);
+    };
+    xhr.onload = () => {
+      const response = new Response(xhr.responseText || null, { status: xhr.status });
+      if (xhr.status >= 200 && xhr.status < 300) {
+        resolve((xhr.responseText ? JSON.parse(xhr.responseText) : undefined) as T);
+      } else {
+        void toApiError(response).then(reject);
+      }
+    };
+    xhr.onerror = () => reject(new ApiError(0, 'NETWORK_ERROR', NETWORK_ERROR_MESSAGE));
+    xhr.onabort = () => reject(new DOMException('Upload cancelado.', 'AbortError'));
+    signal?.addEventListener('abort', () => xhr.abort(), { once: true });
+    xhr.send(form);
+  });
 }
 
 /** Página no formato `Paginated<T>` da API (seção 5.6): `{ data, meta }`. */

@@ -3,8 +3,16 @@ import {
   ASSIGNABLE_ROLES,
   COVERED_ITEM_TYPE_LABELS,
   COVERED_ITEM_TYPES,
+  INSTALLMENT_STATUS_LABELS,
+  INSTALLMENT_STATUSES,
+  PAYMENT_METHOD_LABELS,
+  PAYMENT_METHODS,
   PERSON_TYPE_LABELS,
   PERSON_TYPES,
+  POLICY_STATUS_LABELS,
+  POLICY_STATUSES,
+  PROPOSAL_STATUS_LABELS,
+  PROPOSAL_STATUSES,
   RECORD_STATUS_LABELS,
   RECORD_STATUSES,
   ROLE_LABELS,
@@ -38,6 +46,32 @@ export const ROLE_OPTIONS: SelectOption[] = TENANT_ROLES.map((value) => ({
 export const ASSIGNABLE_ROLE_OPTIONS: SelectOption[] = ASSIGNABLE_ROLES.map((value) => ({
   value,
   label: ROLE_LABELS[value],
+}));
+
+export const PROPOSAL_STATUS_OPTIONS: SelectOption[] = PROPOSAL_STATUSES.map((value) => ({
+  value,
+  label: PROPOSAL_STATUS_LABELS[value],
+}));
+
+export const POLICY_STATUS_OPTIONS: SelectOption[] = POLICY_STATUSES.map((value) => ({
+  value,
+  label: POLICY_STATUS_LABELS[value],
+}));
+
+export const INSTALLMENT_STATUS_OPTIONS: SelectOption[] = INSTALLMENT_STATUSES.map((value) => ({
+  value,
+  label: INSTALLMENT_STATUS_LABELS[value],
+}));
+
+export const PAYMENT_METHOD_OPTIONS: SelectOption[] = PAYMENT_METHODS.map((value) => ({
+  value,
+  label: PAYMENT_METHOD_LABELS[value],
+}));
+
+/** Quantidade de parcelas aceita pelos contratos (1 a 12). */
+export const INSTALLMENTS_COUNT_OPTIONS: SelectOption[] = Array.from({ length: 12 }, (_, i) => ({
+  value: String(i + 1),
+  label: i === 0 ? 'À vista (1x)' : `${i + 1}x`,
 }));
 
 export const VEHICLE_USAGE_OPTIONS: SelectOption[] = [

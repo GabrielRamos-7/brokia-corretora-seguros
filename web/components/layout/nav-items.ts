@@ -53,14 +53,12 @@ export const NAV_GROUPS: NavGroup[] = [
         href: '/proposals',
         icon: 'lucide:file-pen-line',
         visible: (p) => p.can('proposal', 'read'),
-        soon: true,
       },
       {
         label: 'Apólices',
         href: '/policies',
         icon: 'lucide:shield-check',
         visible: (p) => p.can('policy', 'read'),
-        soon: true,
       },
       {
         label: 'Endossos',

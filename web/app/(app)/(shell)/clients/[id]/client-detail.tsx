@@ -1,10 +1,15 @@
 'use client';
 
-// Detalhe do cliente (PRD, seção 12.3) com as abas desta etapa: Dados e Itens cobertos. As demais
-// abas (propostas, apólices, sinistros, negociações, anexos e resumo IA) chegam com os módulos.
+// Detalhe do cliente (PRD, seção 12.3) com as abas Dados, Itens cobertos, Propostas, Apólices e
+// Anexos. As demais (sinistros, negociações e resumo IA) chegam com os próprios módulos.
 import { useParams, usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { PERSON_TYPE_LABELS, type ClientResponse } from '@brokia/shared';
+import { AttachmentsPanel } from '@/components/domain/attachments-panel';
+import {
+  ClientPoliciesTable,
+  ClientProposalsTable,
+} from '@/components/domain/client-records-tables';
 import { CoveredItemDrawer } from '@/components/domain/covered-items/covered-item-drawer';
 import { CoveredItemsTable } from '@/components/domain/covered-items/covered-items-table';
 import { RecordActions } from '@/components/domain/record-actions';
@@ -26,7 +31,8 @@ import {
 } from '@/lib/format';
 import { RESOURCES } from '@/lib/query-client';
 
-type Tab = 'data' | 'items';
+type Tab = 'data' | 'items' | 'proposals' | 'policies' | 'attachments';
+const TABS: Tab[] = ['data', 'items', 'proposals', 'policies', 'attachments'];
 const TAB_ID = 'client';
 
 function addressLine(c: ClientResponse): string {
@@ -184,7 +190,8 @@ export function ClientDetail() {
   const { can } = usePermissions();
   const [creatingItem, setCreatingItem] = useState(false);
   const client = useResourceDetail<ClientResponse>(RESOURCES.clients, id);
-  const tab: Tab = searchParams.get('tab') === 'items' ? 'items' : 'data';
+  const requested = searchParams.get('tab') as Tab | null;
+  const tab: Tab = requested && TABS.includes(requested) ? requested : 'data';
 
   const setTab = (next: Tab) => {
     router.replace(next === 'data' ? pathname : `${pathname}?tab=${next}`, { scroll: false });
@@ -202,6 +209,7 @@ export function ClientDetail() {
     );
   }
   const c = client.data;
+  const canPropose = can('proposal', 'create') && c.status === 'ACTIVE';
 
   return (
     <div className="animate-rise">
@@ -231,8 +239,17 @@ export function ClientDetail() {
               onDeleted={() => router.push('/clients')}
             />
             {can('client', 'update') && (
-              <ButtonLink href={`/clients/${c.id}/edit`} variant="dark" icon="lucide:pencil">
+              <ButtonLink href={`/clients/${c.id}/edit`} variant="ghost" icon="lucide:pencil">
                 Editar
+              </ButtonLink>
+            )}
+            {canPropose && (
+              <ButtonLink
+                href={`/proposals/new?clientId=${c.id}`}
+                variant="dark"
+                icon="lucide:file-pen-line"
+              >
+                Nova proposta
               </ButtonLink>
             )}
           </>
@@ -247,18 +264,30 @@ export function ClientDetail() {
         items={[
           { value: 'data', label: 'Dados' },
           { value: 'items', label: 'Itens cobertos', count: c.counts.coveredItems },
+          { value: 'proposals', label: 'Propostas', count: c.counts.proposals },
+          { value: 'policies', label: 'Apólices', count: c.counts.policies },
+          { value: 'attachments', label: 'Anexos', count: c.counts.attachments },
         ]}
         className="mb-6"
       />
 
       <TabPanel idPrefix={TAB_ID} value={tab}>
-        {tab === 'data' ? (
-          <DataTab client={c} />
-        ) : (
+        {tab === 'data' && <DataTab client={c} />}
+        {tab === 'items' && (
           <CoveredItemsTable
             clientId={c.id}
             canCreate={can('coveredItem', 'create')}
             onCreate={() => setCreatingItem(true)}
+          />
+        )}
+        {tab === 'proposals' && <ClientProposalsTable clientId={c.id} canCreate={canPropose} />}
+        {tab === 'policies' && <ClientPoliciesTable clientId={c.id} />}
+        {tab === 'attachments' && (
+          <AttachmentsPanel
+            ownerType="CLIENT"
+            ownerId={c.id}
+            canUpload={can('client', 'update')}
+            description="Documentos do cliente: RG, CNH, comprovantes, contratos e fotos."
           />
         )}
       </TabPanel>

@@ -54,11 +54,12 @@ export const clientDetailSelect = {
   _count: {
     select: {
       coveredItems: true,
-      proposals: true,
+      // Propostas e anexos têm exclusão lógica: os excluídos não contam.
+      proposals: { where: { deletedAt: null } },
       policies: true,
       claims: true,
       deals: true,
-      attachments: true,
+      attachments: { where: { deletedAt: null } },
     },
   },
 } as const satisfies Prisma.ClientSelect;

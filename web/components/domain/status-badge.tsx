@@ -1,9 +1,28 @@
 // Mapa único status → cor (PRD, seção 12.2): positivo emerald, neutro forest, atenção warning,
-// negativo danger. Status desconhecido cai no neutro. O rótulo em pt-BR vem de quem chama.
+// negativo danger. Status desconhecido cai no neutro. O rótulo em pt-BR vem de quem chama ou dos
+// atalhos por domínio abaixo (rótulos de @brokia/shared). `CONVERTED` (proposta que virou apólice)
+// é desfecho positivo e entra no grupo emerald (documentado no DS, "Status badges").
 import type { ReactNode } from 'react';
+import {
+  INSTALLMENT_STATUS_LABELS,
+  POLICY_STATUS_LABELS,
+  PROPOSAL_STATUS_LABELS,
+  type InstallmentStatus,
+  type PolicyStatus,
+  type ProposalStatus,
+} from '@brokia/shared';
 import { Badge, type BadgeTone } from '@/components/ui/badge';
 
-const POSITIVE = ['ACTIVE', 'APPROVED', 'PAID', 'SETTLED', 'WON', 'COMPLETED', 'RENEWED'];
+const POSITIVE = [
+  'ACTIVE',
+  'APPROVED',
+  'PAID',
+  'SETTLED',
+  'WON',
+  'COMPLETED',
+  'RENEWED',
+  'CONVERTED',
+];
 const NEUTRAL = ['DRAFT', 'PENDING', 'SENT', 'UNDER_ANALYSIS', 'EXPIRED', 'CLOSED', 'INACTIVE'];
 const ATTENTION = ['OVERDUE', 'PENDING_DOCUMENTS', 'IN_PROGRESS', 'PROCESSING'];
 const NEGATIVE = ['CANCELLED', 'REJECTED', 'DENIED', 'LOST', 'FAILED', 'REVERSED', 'WITHDRAWN'];
@@ -35,4 +54,31 @@ export function StatusBadge({
       {children}
     </Badge>
   );
+}
+
+export function ProposalStatusBadge({ status }: { status: ProposalStatus }) {
+  return <StatusBadge status={status}>{PROPOSAL_STATUS_LABELS[status]}</StatusBadge>;
+}
+
+/**
+ * Status da apólice. Vigente com início no futuro aparece como "A iniciar" (só exibição, PRD
+ * 8.8.1: não é um status). `today` é `AAAA-MM-DD` em São Paulo.
+ */
+export function PolicyStatusBadge({
+  status,
+  startDate,
+  today,
+}: {
+  status: PolicyStatus;
+  startDate?: string;
+  today?: string;
+}) {
+  if (status === 'ACTIVE' && startDate && today && startDate > today) {
+    return <StatusBadge status="PENDING">A iniciar</StatusBadge>;
+  }
+  return <StatusBadge status={status}>{POLICY_STATUS_LABELS[status]}</StatusBadge>;
+}
+
+export function InstallmentStatusBadge({ status }: { status: InstallmentStatus }) {
+  return <StatusBadge status={status}>{INSTALLMENT_STATUS_LABELS[status]}</StatusBadge>;
 }

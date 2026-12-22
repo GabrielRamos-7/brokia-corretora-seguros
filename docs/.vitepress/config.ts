@@ -54,6 +54,7 @@ const config = withMermaid(
             { text: 'Sprint 6 — Fundação visual, autenticação e shell', link: '/sprints/06' },
             { text: 'Sprint 7 — Cadastros', link: '/sprints/07' },
             { text: 'Sprint 9 — Propostas, apólices e anexos', link: '/sprints/09' },
+            { text: 'Sprint 10 — Propostas, apólices e anexos (telas)', link: '/sprints/10' },
           ],
         },
       ],

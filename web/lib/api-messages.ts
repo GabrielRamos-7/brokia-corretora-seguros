@@ -4,6 +4,8 @@
 //
 // Ao criar uma mensagem nova na API ou em `@brokia/shared`, acrescente a tradução aqui. Mensagem
 // desconhecida cai no texto genérico (erros) ou em "Valor inválido." (campos).
+import { formatMoney } from './format';
+
 const MESSAGES: Record<string, string> = {
   'Select at least one coverage.': 'Selecione ao menos uma cobertura.',
   'The same coverage was provided more than once.':
@@ -190,6 +192,77 @@ const MESSAGES: Record<string, string> = {
     'Seu usuário não está vinculado a um cadastro de produtor.',
   'Your user is not linked to an agent record.':
     'Seu usuário não está vinculado a um cadastro de agente.',
+  'Add at least one item before sending the proposal.':
+    'Adicione ao menos um item antes de enviar a proposta.',
+  'Attachment not found.': 'Anexo não encontrado.',
+  'Claim not found.': 'Sinistro não encontrado.',
+  'Installment not found.': 'Parcela não encontrada.',
+  'Invalid deal.': 'Negociação inválida.',
+  'Invalid or inactive insurer.': 'Seguradora inválida ou inativa.',
+  'Invalid or inactive line.': 'Ramo inválido ou inativo.',
+  'Only active policies can be cancelled.': 'Só apólices vigentes podem ser canceladas.',
+  'Only approved proposals can generate a policy.': 'Só propostas aprovadas podem gerar apólice.',
+  'Only draft proposals can be deleted.': 'Só propostas em rascunho podem ser excluídas.',
+  'Only draft proposals can be edited.': 'Só propostas em rascunho podem ser editadas.',
+  'Only paid installments can be reverted.': 'Só parcelas pagas podem ter o pagamento desfeito.',
+  'Only pending or overdue installments can be paid.':
+    'Só parcelas pendentes ou vencidas podem ser pagas.',
+  'Policy not found.': 'Apólice não encontrada.',
+  'Policy number already registered in this brokerage.':
+    'Número de apólice já cadastrado nesta corretora.',
+  'Proposal item not found.': 'Item da proposta não encontrado.',
+  'Proposal not found.': 'Proposta não encontrada.',
+  'Provide the commission rate: the insurer has no default commission.':
+    'Informe a comissão: a seguradora não tem comissão padrão.',
+  'Provide the policy number.': 'Informe o número da apólice.',
+  'Remove the items before changing the client or the line of the proposal.':
+    'Remova os itens antes de trocar o cliente ou o ramo da proposta.',
+  'Send one file in the "file" field.': 'Envie um arquivo no campo "file".',
+  'Send only one file per request.': 'Envie um arquivo por vez.',
+  'The agent and producer shares add up to more than 100%.':
+    'A soma dos repasses do agente e do produtor passa de 100%.',
+  'The agent of the proposal must be your own agent record.':
+    'O agente da proposta deve ser o seu próprio cadastro de agente.',
+  'The agent share must be between 0% and 100%.': 'O repasse do agente deve estar entre 0% e 100%.',
+  'The amount must be greater than zero.': 'O valor deve ser maior que zero.',
+  'The attachment file is no longer available.': 'O arquivo deste anexo não está mais disponível.',
+  'The client is inactive.': 'O cliente está inativo.',
+  'The commission must be between 0.01% and 100%.': 'A comissão deve estar entre 0,01% e 100%.',
+  'The commission of this installment has already been settled; register a refund endorsement or cancel the policy.':
+    'A comissão desta parcela já foi liquidada; registre um endosso de restituição ou o cancelamento da apólice.',
+  'The coverage does not belong to the proposal line or is inactive.':
+    'A cobertura não pertence ao ramo da proposta ou está inativa.',
+  'The covered item does not belong to the proposal client.':
+    'O item coberto não pertence ao cliente da proposta.',
+  'The covered item is already in the proposal.': 'O item coberto já está na proposta.',
+  'The deal already has a proposal.': 'A negociação já tem uma proposta.',
+  'The deal is not open.': 'A negociação não está aberta.',
+  'The deal must belong to the proposal client.': 'A negociação deve ser do cliente da proposta.',
+  'The end date must be after the start date.': 'O fim da vigência deve ser depois do início.',
+  'The installment was changed by another request; reload it and try again.':
+    'A parcela foi alterada por outra pessoa; recarregue e tente de novo.',
+  'The issue date cannot be in the future.': 'A data de emissão não pode ser futura.',
+  'The payment date cannot be in the future.': 'A data de pagamento não pode ser futura.',
+  'The policy is cancelled; its installments cannot be paid.':
+    'A apólice está cancelada; as parcelas dela não podem ser pagas.',
+  'The policy is cancelled; its payments cannot be reverted.':
+    'A apólice está cancelada; os pagamentos dela não podem ser desfeitos.',
+  'The producer share must be between 0% and 100%.':
+    'O repasse do produtor deve estar entre 0% e 100%.',
+  'The proposal has no items to copy to the policy.':
+    'A proposta não tem itens para copiar para a apólice.',
+  'The proposal was changed by another request; reload it and try again.':
+    'A proposta foi alterada por outra pessoa; recarregue e tente de novo.',
+  'The same covered item was provided more than once.':
+    'O mesmo item coberto foi informado mais de uma vez.',
+  'The term cannot exceed 5 years.': 'A vigência não pode passar de 5 anos.',
+  'The validity date cannot be in the past.': 'A validade não pode ser uma data passada.',
+  'The validity date has passed; update it before sending.':
+    'A validade já passou; atualize-a antes de enviar.',
+  'Use 1 to 12 installments.': 'Use de 1 a 12 parcelas.',
+  'You can only delete the attachments you uploaded.': 'Você só pode excluir os anexos que enviou.',
+  'You can only delete the proposals you created.': 'Você só pode excluir as propostas que criou.',
+  'Your producer record has no agent.': 'O seu cadastro de produtor não tem agente.',
 };
 
 /** Mensagens com valores variáveis. */
@@ -208,6 +281,40 @@ const PATTERNS: Array<[RegExp, (match: RegExpMatchArray) => string]> = [
       `O usuário precisa ser membro da corretora com o papel ${m[1] === 'Agent' ? 'Agente' : 'Produtor'}.`,
   ],
   [/^Invalid sort\./, () => 'Ordenação inválida.'],
+  [
+    /^Invalid status transition: \w+ → \w+\.$/,
+    () => 'Esta mudança de status não é possível no estado atual da proposta.',
+  ],
+  [
+    /^Include the basic coverage "(.+)" of the line\.$/,
+    (m) => `Inclua a cobertura básica "${m[1]}" do ramo.`,
+  ],
+  [/^The covered item "(.+)" is inactive\.$/, (m) => `O item coberto "${m[1]}" está inativo.`],
+  [
+    /^The covered item "(.+)" is inactive or no longer belongs to the client\.$/,
+    (m) => `O item coberto "${m[1]}" está inativo ou não pertence mais ao cliente.`,
+  ],
+  [
+    /^The coverage "(.+)" of "(.+)" is no longer active in the line\.$/,
+    (m) => `A cobertura "${m[1]}" de "${m[2]}" não está mais ativa no ramo.`,
+  ],
+  [
+    /^The proposal has no (agent|producer): the (?:agent|producer) share must be 0\.$/,
+    (m) =>
+      m[1] === 'agent'
+        ? 'A proposta não tem agente: o repasse do agente deve ser 0.'
+        : 'A proposta não tem produtor: o repasse do produtor deve ser 0.',
+  ],
+  [
+    /^The cancellation date must be within the policy term \((\d{4})-(\d{2})-(\d{2}) to (\d{4})-(\d{2})-(\d{2})\)\.$/,
+    (m) =>
+      `A data de cancelamento deve estar dentro da vigência (${m[3]}/${m[2]}/${m[1]} a ${m[6]}/${m[5]}/${m[4]}).`,
+  ],
+  [
+    /^The refund cannot exceed the net premium of the paid installments \((.+)\)\.$/,
+    (m) =>
+      `A restituição não pode passar do prêmio líquido das parcelas pagas (${formatMoney(m[1] ?? '')}).`,
+  ],
 ];
 
 /** Tradução conhecida da mensagem ou `undefined`. */

@@ -6,7 +6,14 @@
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { COVERED_ITEM_TYPE_LABELS, type CoveredItemResponse } from '@brokia/shared';
+import {
+  COVERED_ITEM_TYPE_LABELS,
+  POLICY_STATUS_LABELS,
+  PROPOSAL_STATUS_LABELS,
+  type CoveredItemResponse,
+  type PolicyStatus,
+  type ProposalStatus,
+} from '@brokia/shared';
 import { CoveredItemDrawer } from '@/components/domain/covered-items/covered-item-drawer';
 import {
   COVERED_ITEM_ICONS,
@@ -46,18 +53,28 @@ function Usage({ item }: { item: CoveredItemResponse }) {
         <ul className="flex flex-col divide-y divide-forest-900/5">
           {proposals.map((p) => (
             <li key={p.id} className="flex items-center justify-between gap-3 py-3">
-              <span className="text-sm text-forest-800">
+              <Link
+                href={`/proposals/${p.id}`}
+                className="text-sm text-forest-800 hover:text-emerald-700"
+              >
                 Proposta <span className="font-mono text-forest-950">{p.number}</span>
-              </span>
-              <StatusBadge status={p.status}>{p.status}</StatusBadge>
+              </Link>
+              <StatusBadge status={p.status}>
+                {PROPOSAL_STATUS_LABELS[p.status as ProposalStatus] ?? p.status}
+              </StatusBadge>
             </li>
           ))}
           {policies.map((p) => (
             <li key={p.id} className="flex items-center justify-between gap-3 py-3">
-              <span className="text-sm text-forest-800">
+              <Link
+                href={`/policies/${p.id}`}
+                className="text-sm text-forest-800 hover:text-emerald-700"
+              >
                 Apólice <span className="font-mono text-forest-950">{p.policyNumber}</span>
-              </span>
-              <StatusBadge status={p.status}>{p.status}</StatusBadge>
+              </Link>
+              <StatusBadge status={p.status}>
+                {POLICY_STATUS_LABELS[p.status as PolicyStatus] ?? p.status}
+              </StatusBadge>
             </li>
           ))}
         </ul>
