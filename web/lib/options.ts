@@ -13,6 +13,10 @@ import {
   ENDORSEMENT_TYPES,
   COVERED_ITEM_TYPE_LABELS,
   COVERED_ITEM_TYPES,
+  DEAL_ACTIVITY_TYPE_LABELS,
+  DEAL_ACTIVITY_TYPES,
+  DEAL_STATUS_LABELS,
+  STAGE_KINDS,
   INSTALLMENT_STATUS_LABELS,
   INSTALLMENT_STATUSES,
   PAYMENT_METHOD_LABELS,
@@ -117,6 +121,16 @@ export const COMMISSION_KIND_OPTIONS: SelectOption[] = COMMISSION_KINDS.map((val
 export const SPLIT_STATUS_OPTIONS: SelectOption[] = SPLIT_STATUSES.map((value) => ({
   value,
   label: SPLIT_STATUS_LABELS[value],
+}));
+
+export const DEAL_STATUS_OPTIONS: SelectOption[] = STAGE_KINDS.map((value) => ({
+  value,
+  label: DEAL_STATUS_LABELS[value],
+}));
+
+export const DEAL_ACTIVITY_TYPE_OPTIONS: SelectOption[] = DEAL_ACTIVITY_TYPES.map((value) => ({
+  value,
+  label: DEAL_ACTIVITY_TYPE_LABELS[value],
 }));
 
 export const PARTNER_KIND_OPTIONS: SelectOption[] = PARTNER_KINDS.map((value) => ({

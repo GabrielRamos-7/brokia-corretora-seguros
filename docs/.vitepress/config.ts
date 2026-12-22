@@ -63,6 +63,7 @@ const config = withMermaid(
             { text: 'Sprint 13 — Comissões e repasses', link: '/sprints/13' },
             { text: 'Sprint 14 — Comissões e repasses (telas)', link: '/sprints/14' },
             { text: 'Sprint 15 — CRM', link: '/sprints/15' },
+            { text: 'Sprint 16 — CRM (telas)', link: '/sprints/16' },
           ],
         },
       ],

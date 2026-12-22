@@ -9,6 +9,7 @@ import {
   CLAIM_STATUS_LABELS,
   COMMISSION_KIND_LABELS,
   COMMISSION_STATUS_LABELS,
+  DEAL_STATUS_LABELS,
   ENDORSEMENT_STATUS_LABELS,
   INSTALLMENT_STATUS_LABELS,
   POLICY_STATUS_LABELS,
@@ -18,6 +19,7 @@ import {
   type ClaimStatus,
   type CommissionKind,
   type CommissionStatus,
+  type DealStatus,
   type EndorsementStatus,
   type InstallmentStatus,
   type PolicyStatus,
@@ -134,4 +136,9 @@ export function CommissionKindBadge({ kind }: { kind: CommissionKind }) {
   return (
     <Badge tone={kind === 'REVERSAL' ? 'danger' : 'forest'}>{COMMISSION_KIND_LABELS[kind]}</Badge>
   );
+}
+
+/** Negociação: ganha emerald, perdida danger, aberta neutra (o status é o tipo da etapa). */
+export function DealStatusBadge({ status }: { status: DealStatus }) {
+  return <StatusBadge status={status}>{DEAL_STATUS_LABELS[status]}</StatusBadge>;
 }

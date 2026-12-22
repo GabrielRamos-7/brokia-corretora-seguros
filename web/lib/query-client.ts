@@ -60,5 +60,21 @@ export const RESOURCES = {
   renewals: 'renewals',
   commissions: 'commissions',
   commissionSplits: 'commission-splits',
+  /** Grade e detalhe de negociações (`/crm/deals`). */
+  deals: 'crm/deals',
+  /** Quadro Kanban (`/crm/board`): chave `['crm/board', params]`. */
+  board: 'crm/board',
+  /** Etapas do funil (`/crm/pipeline`). */
+  pipeline: 'crm/pipeline',
+  /** Atividades de uma negociação: chave `['crm/activities', dealId, params]`. */
+  dealActivities: 'crm/activities',
 } as const;
+
+/** Tudo o que muda quando uma negociação é criada, editada, movida ou excluída. */
+export const CRM_RESOURCES = [
+  RESOURCES.deals,
+  RESOURCES.board,
+  RESOURCES.pipeline,
+  RESOURCES.clients,
+] as const;
 export type ResourceName = (typeof RESOURCES)[keyof typeof RESOURCES];

@@ -40,7 +40,6 @@ export const NAV_GROUPS: NavGroup[] = [
         href: '/crm',
         icon: 'lucide:kanban',
         visible: (p) => p.can('deal', 'read'),
-        soon: true,
       },
       {
         label: 'Clientes',
@@ -160,7 +159,6 @@ export const NAV_GROUPS: NavGroup[] = [
         href: '/settings/pipeline',
         icon: 'lucide:kanban',
         visible: (p) => p.can('pipeline', 'update'),
-        soon: true,
       },
       {
         label: 'Auditoria',

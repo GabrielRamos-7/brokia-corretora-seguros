@@ -13,6 +13,7 @@ import {
   proposalCreateBodySchema,
   proposalUpdateBodySchema,
   type ClientResponse,
+  type DealResponse,
   type InsurerResponse,
   type PaymentMethod,
   type ProposalCreateBody,
@@ -122,16 +123,25 @@ const ERROR_RULES: FieldErrorRule[] = [
 
 const blank = (value: string) => (value.trim() === '' ? undefined : value);
 
+/** Negociação de origem (`?dealId=`): cliente, ramo, seguradora e produtor vêm dela. */
+export type ProposalDealSource = Pick<
+  DealResponse,
+  'id' | 'title' | 'client' | 'line' | 'insurer' | 'producer'
+>;
+
 function toFormValues(
   proposal: ProposalResponse | undefined,
   client: ClientResponse | null | undefined,
+  deal: ProposalDealSource | null | undefined,
 ): ProposalFormValues {
   const today = todayDateOnly();
   return {
     clientId: proposal?.client.id ?? client?.id ?? null,
-    insurerId: proposal?.insurer.id ?? null,
-    lineId: proposal?.line.id ?? null,
-    producerId: proposal ? (proposal.producer?.id ?? null) : (client?.producer?.id ?? null),
+    insurerId: proposal?.insurer.id ?? deal?.insurer?.id ?? null,
+    lineId: proposal?.line.id ?? deal?.line?.id ?? null,
+    producerId: proposal
+      ? (proposal.producer?.id ?? null)
+      : (deal?.producer?.id ?? client?.producer?.id ?? null),
     insurerProposalNumber: proposal?.insurerProposalNumber ?? '',
     startDate: proposal?.startDate ?? today,
     endDate: proposal?.endDate ?? addYearsDateOnly(today, 1),
@@ -186,9 +196,11 @@ export interface ProposalFormProps {
   proposal?: ProposalResponse;
   /** Cliente vindo de `?clientId=` (botão "Nova proposta" da ficha do cliente). */
   initialClient?: ClientResponse | null;
+  /** Negociação de origem: a proposta nasce ligada a ela (`dealId`). */
+  deal?: ProposalDealSource | null;
 }
 
-export function ProposalForm({ proposal, initialClient }: ProposalFormProps) {
+export function ProposalForm({ proposal, initialClient, deal }: ProposalFormProps) {
   const router = useRouter();
   const queryClient = useQueryClient();
   const me = useMeData();
@@ -209,7 +221,7 @@ export function ProposalForm({ proposal, initialClient }: ProposalFormProps) {
       editing ? proposalUpdateBodySchema : proposalCreateBodySchema,
       (values) => cleanValues(values, isProducer),
     ),
-    defaultValues: toFormValues(proposal, initialClient),
+    defaultValues: toFormValues(proposal, initialClient, deal),
   });
   const [clientId, lineId, insurerId] = useWatch({
     control,
@@ -228,9 +240,11 @@ export function ProposalForm({ proposal, initialClient }: ProposalFormProps) {
   const [producerSelected, setProducerSelected] = useState<AsyncOption | null>(
     proposal?.producer
       ? partnerOption(proposal.producer)
-      : initialClient?.producer
-        ? partnerOption(initialClient.producer)
-        : null,
+      : deal?.producer
+        ? partnerOption(deal.producer)
+        : initialClient?.producer
+          ? partnerOption(initialClient.producer)
+          : null,
   );
   const [seededClient, setSeededClient] = useState<string | null>(
     proposal?.client.id ?? initialClient?.id ?? null,
@@ -254,7 +268,9 @@ export function ProposalForm({ proposal, initialClient }: ProposalFormProps) {
     RESOURCES.proposals,
     (body) => ({ path: '/proposals', method: 'POST', body }),
     {
-      alsoInvalidate: [RESOURCES.clients],
+      alsoInvalidate: deal
+        ? [RESOURCES.clients, RESOURCES.deals, RESOURCES.board]
+        : [RESOURCES.clients],
       onSuccess: (saved) => {
         toast.success({
           title: 'Rascunho salvo.',
@@ -280,7 +296,10 @@ export function ProposalForm({ proposal, initialClient }: ProposalFormProps) {
 
   const onSubmit = (body: ProposalCreateBody | ProposalUpdateBody) => {
     if (!editing) {
-      const createBody = body as ProposalCreateBody;
+      const createBody = {
+        ...(body as ProposalCreateBody),
+        ...(deal ? { dealId: deal.id } : {}),
+      };
       create.mutate(hasItems ? { ...createBody, items: items.map(itemToBody) } : createBody);
       return;
     }
@@ -422,7 +441,7 @@ export function ProposalForm({ proposal, initialClient }: ProposalFormProps) {
                 <Field
                   label="Cliente"
                   error={errors.clientId?.message}
-                  hint={lockHint}
+                  hint={deal ? `Cliente da negociação "${deal.title}".` : lockHint}
                   className="sm:col-span-2"
                 >
                   <Controller
@@ -456,7 +475,7 @@ export function ProposalForm({ proposal, initialClient }: ProposalFormProps) {
                         placeholder="Selecione o cliente"
                         searchPlaceholder="Buscar por nome, CPF/CNPJ ou e-mail"
                         emptyText="Nenhum cliente ativo encontrado."
-                        disabled={hasItems}
+                        disabled={hasItems || !!deal}
                         clearable={false}
                       />
                     )}
@@ -469,7 +488,13 @@ export function ProposalForm({ proposal, initialClient }: ProposalFormProps) {
                     render={({ field }) => (
                       <AsyncSelect
                         value={field.value}
-                        selected={proposal ? insurerOption(proposal.insurer) : null}
+                        selected={
+                          proposal
+                            ? insurerOption(proposal.insurer)
+                            : deal?.insurer
+                              ? insurerOption(deal.insurer)
+                              : null
+                        }
                         onChange={(option) => field.onChange(option?.value ?? null)}
                         onBlur={field.onBlur}
                         loadOptions={loadInsurers}
@@ -489,7 +514,13 @@ export function ProposalForm({ proposal, initialClient }: ProposalFormProps) {
                     render={({ field }) => (
                       <AsyncSelect
                         value={field.value}
-                        selected={proposal ? lineOption(proposal.line) : null}
+                        selected={
+                          proposal
+                            ? lineOption(proposal.line)
+                            : deal?.line
+                              ? lineOption({ ...deal.line, code: '' })
+                              : null
+                        }
                         onChange={(option) => field.onChange(option?.value ?? null)}
                         onBlur={field.onBlur}
                         loadOptions={loadLines}

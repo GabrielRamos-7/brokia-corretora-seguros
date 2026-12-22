@@ -7,6 +7,33 @@
 import { formatMoney } from './format';
 
 const MESSAGES: Record<string, string> = {
+  // CRM (Sprint 15)
+  'Stage not found.': 'Etapa não encontrada.',
+  'Deal not found.': 'Negociação não encontrada.',
+  'Activity not found.': 'Atividade não encontrada.',
+  'A stage with this name already exists.': 'Já existe uma etapa com este nome.',
+  'Provide all the stages of the pipeline, in the new order.':
+    'Envie todas as etapas do funil, na nova ordem.',
+  'The same stage was provided more than once.': 'A mesma etapa foi informada mais de uma vez.',
+  'The won and lost stages cannot be deleted.':
+    'As etapas de ganho e de perda não podem ser excluídas.',
+  'The pipeline needs at least one open stage.': 'O funil precisa de ao menos uma etapa aberta.',
+  'The stage has deals; choose the open stage that will receive them.':
+    'A etapa tem negociações; escolha a etapa aberta que vai recebê-las.',
+  'Choose another open stage to receive the deals.':
+    'Escolha outra etapa aberta para receber as negociações.',
+  'The owner must be a member of this brokerage.': 'O responsável precisa ser membro da corretora.',
+  'The owner cannot access this deal.': 'O responsável não tem acesso a esta negociação.',
+  'Invalid stage.': 'Etapa inválida.',
+  'Provide the client or the lead name.': 'Informe o cliente ou o nome do lead.',
+  'The deal has a proposal; its client cannot be changed.':
+    'A negociação tem proposta; o cliente não pode ser trocado.',
+  'The deal has a proposal and cannot be deleted.':
+    'A negociação tem proposta e não pode ser excluída.',
+  'A deal cannot be placed after itself.': 'A negociação não pode ficar depois dela mesma.',
+  'The previous deal is not in the target stage.':
+    'O card de referência não está na etapa de destino.',
+  'Only the author can edit this activity.': 'Só o autor pode editar esta atividade.',
   // Comissões e repasses (Sprint 13)
   'Commission not found.': 'Comissão não encontrada.',
   'Only pending commissions can be settled.': 'Só comissões pendentes podem ser liquidadas.',
@@ -339,6 +366,11 @@ const MESSAGES: Record<string, string> = {
 
 /** Mensagens com valores variáveis. */
 const PATTERNS: Array<[RegExp, (match: RegExpMatchArray) => string]> = [
+  [
+    /^The pipeline can have at most (\d+) stages\.$/,
+    (m) => `O funil pode ter no máximo ${m[1]} etapas.`,
+  ],
+  [/^Choose one of the colors: .+\.$/, () => 'Escolha uma das cores da paleta.'],
   [
     /^The settlement date cannot be before the competence date \((\d{4})-(\d{2})-(\d{2})\)\.$/,
     (m) => `A data de liquidação não pode ser anterior à competência (${m[3]}/${m[2]}/${m[1]}).`,

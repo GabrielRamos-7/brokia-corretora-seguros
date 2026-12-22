@@ -44,6 +44,9 @@ export function AppShell({ initialMe, children }: { initialMe: MeResponse; child
 
   const suspended = me.brokerage?.status === 'SUSPENDED';
   const allowedWhileSuspended = pathname === '/profile' || pathname === '/notifications';
+  // O quadro do CRM usa toda a largura disponível (mais colunas à vista); as demais telas ficam
+  // limitadas a max-w-7xl.
+  const wide = pathname === '/crm';
 
   return (
     <div className="min-h-dvh bg-forest-50">
@@ -89,7 +92,7 @@ export function AppShell({ initialMe, children }: { initialMe: MeResponse; child
       >
         <Topbar me={me} onOpenMenu={() => setMenuOpen(true)} />
         <main id="conteudo" className="flex-1 px-4 pt-8 pb-16 sm:px-6 lg:px-10 lg:pt-10">
-          <div className="mx-auto w-full max-w-7xl">
+          <div className={cn('mx-auto w-full min-w-0', !wide && 'max-w-7xl')}>
             {suspended && !allowedWhileSuspended ? <SuspendedBrokerage me={me} /> : children}
           </div>
         </main>
