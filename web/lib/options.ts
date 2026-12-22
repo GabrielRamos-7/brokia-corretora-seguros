@@ -3,6 +3,10 @@ import {
   ASSIGNABLE_ROLES,
   CLAIM_STATUS_LABELS,
   CLAIM_STATUSES,
+  COMMISSION_KIND_LABELS,
+  COMMISSION_KINDS,
+  COMMISSION_STATUS_LABELS,
+  COMMISSION_STATUSES,
   ENDORSEMENT_STATUS_LABELS,
   ENDORSEMENT_STATUSES,
   ENDORSEMENT_TYPE_LABELS,
@@ -13,6 +17,8 @@ import {
   INSTALLMENT_STATUSES,
   PAYMENT_METHOD_LABELS,
   PAYMENT_METHODS,
+  PARTNER_KIND_LABELS,
+  PARTNER_KINDS,
   PERSON_TYPE_LABELS,
   PERSON_TYPES,
   POLICY_STATUS_LABELS,
@@ -24,6 +30,8 @@ import {
   RENEWAL_STATUS_LABELS,
   RENEWAL_STATUSES,
   ROLE_LABELS,
+  SPLIT_STATUS_LABELS,
+  SPLIT_STATUSES,
   TENANT_ROLES,
   UF_CODES,
 } from '@brokia/shared';
@@ -94,6 +102,26 @@ export const CLAIM_STATUS_OPTIONS: SelectOption[] = CLAIM_STATUSES.map((value) =
 export const RENEWAL_STATUS_OPTIONS: SelectOption[] = RENEWAL_STATUSES.map((value) => ({
   value,
   label: RENEWAL_STATUS_LABELS[value],
+}));
+
+export const COMMISSION_STATUS_OPTIONS: SelectOption[] = COMMISSION_STATUSES.map((value) => ({
+  value,
+  label: COMMISSION_STATUS_LABELS[value],
+}));
+
+export const COMMISSION_KIND_OPTIONS: SelectOption[] = COMMISSION_KINDS.map((value) => ({
+  value,
+  label: COMMISSION_KIND_LABELS[value],
+}));
+
+export const SPLIT_STATUS_OPTIONS: SelectOption[] = SPLIT_STATUSES.map((value) => ({
+  value,
+  label: SPLIT_STATUS_LABELS[value],
+}));
+
+export const PARTNER_KIND_OPTIONS: SelectOption[] = PARTNER_KINDS.map((value) => ({
+  value,
+  label: PARTNER_KIND_LABELS[value],
 }));
 
 /** Quantidade de parcelas aceita pelos contratos (1 a 12). */

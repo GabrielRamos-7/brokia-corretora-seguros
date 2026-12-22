@@ -88,14 +88,12 @@ export const NAV_GROUPS: NavGroup[] = [
         href: '/commissions',
         icon: 'lucide:wallet',
         visible: (p) => p.can('commission', 'read'),
-        soon: true,
       },
       {
         label: 'Meus repasses',
         href: '/my-splits',
         icon: 'lucide:wallet',
         visible: (p) => isPortfolioRole(p.role) && p.can('commissionSplit', 'read'),
-        soon: true,
       },
       {
         label: 'Relatórios',

@@ -125,6 +125,16 @@ export function formatSignedMoney(value: string | number | null | undefined): st
   return `${n > 0 ? '+' : '−'}${moneyFmt.format(Math.abs(n))}`;
 }
 
+/**
+ * Valor financeiro com o sinal só quando negativo: "R$ 18,00" e "−R$ 9,00" (estornos). O valor
+ * vem pronto da API; aqui só se formata.
+ */
+export function formatMoneyNegative(value: string | number | null | undefined): string {
+  if (value === null || value === undefined || value === '') return '';
+  const n = Number(value);
+  return n < 0 ? `−${moneyFmt.format(Math.abs(n))}` : moneyFmt.format(n);
+}
+
 /** Soma dias a uma data `AAAA-MM-DD`. */
 export function addDaysDateOnly(value: string, days: number): string {
   const [y, m, d] = value.split('-').map(Number);

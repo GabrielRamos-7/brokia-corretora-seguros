@@ -53,9 +53,13 @@ function IssueDialog({
       api<EndorsementResponse>(`/endorsements/${endorsement.id}/issue`, { method: 'POST', body }),
     onSuccess: async (saved) => {
       await Promise.all(
-        [RESOURCES.endorsements, RESOURCES.policies, RESOURCES.clients].map((name) =>
-          queryClient.invalidateQueries({ queryKey: [name] }),
-        ),
+        [
+          RESOURCES.endorsements,
+          RESOURCES.policies,
+          RESOURCES.clients,
+          RESOURCES.commissions,
+          RESOURCES.commissionSplits,
+        ].map((name) => queryClient.invalidateQueries({ queryKey: [name] })),
       );
       const delta = Number(saved.premiumDelta);
       toast.success({

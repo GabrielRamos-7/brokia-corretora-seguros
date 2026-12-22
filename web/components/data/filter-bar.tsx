@@ -30,6 +30,8 @@ export interface FilterBarProps {
   onClear?: () => void;
   /** Conteúdo extra à direita (contagem, alternância de visão...). */
   trailing?: ReactNode;
+  /** Controle extra no lugar da busca (ex.: seletor remoto de beneficiário). */
+  leading?: ReactNode;
   className?: string;
 }
 
@@ -41,6 +43,7 @@ export function FilterBar({
   hasActiveFilters,
   onClear,
   trailing,
+  leading,
   className,
 }: FilterBarProps) {
   // Rascunho local enquanto a pessoa digita; some quando a URL alcança o texto.
@@ -92,6 +95,7 @@ export function FilterBar({
           />
         </div>
       )}
+      {leading && <div className="min-w-0 flex-1 md:min-w-64">{leading}</div>}
       {filters.length > 0 && (
         <div className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap">
           {filters.map((filter) => (

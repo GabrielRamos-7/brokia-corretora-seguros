@@ -27,7 +27,7 @@ export interface Column<T> {
   /** Classes da célula (ex.: largura). */
   className?: string;
   /** Esconde a coluna da tabela abaixo deste ponto (continua no cartão). */
-  hideBelow?: 'lg' | 'xl';
+  hideBelow?: 'lg' | 'xl' | '2xl';
   /** Fora do cartão do celular (ex.: a coluna que já é o título). */
   hideOnCard?: boolean;
 }
@@ -60,7 +60,11 @@ export interface DataTableProps<T> {
   className?: string;
 }
 
-const hideBelow = { lg: 'hidden lg:table-cell', xl: 'hidden xl:table-cell' };
+const hideBelow = {
+  lg: 'hidden lg:table-cell',
+  xl: 'hidden xl:table-cell',
+  '2xl': 'hidden 2xl:table-cell',
+};
 
 function isInteractive(target: EventTarget | null): boolean {
   return target instanceof Element && !!target.closest('a, button, input, select, label');

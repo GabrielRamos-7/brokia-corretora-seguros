@@ -7,6 +7,23 @@
 import { formatMoney } from './format';
 
 const MESSAGES: Record<string, string> = {
+  // Comissões e repasses (Sprint 13)
+  'Commission not found.': 'Comissão não encontrada.',
+  'Only pending commissions can be settled.': 'Só comissões pendentes podem ser liquidadas.',
+  'The settlement date cannot be in the future.': 'A data de liquidação não pode ser futura.',
+  'Payout not found.': 'Repasse não encontrado.',
+  'Only pending payouts can be paid.': 'Só repasses pendentes podem ser pagos.',
+  'The commission has not been received from the insurer yet.':
+    'A comissão ainda não foi recebida da seguradora.',
+  'The payout was changed by another request; reload it and try again.':
+    'O repasse foi alterado por outra pessoa; recarregue e tente de novo.',
+  'One or more payouts were not found.': 'Um ou mais repasses não foram encontrados.',
+  'All payouts in a batch must belong to the same beneficiary.':
+    'Todos os repasses do lote precisam ser do mesmo beneficiário.',
+  'The batch balance is negative.': 'O saldo do lote é negativo.',
+  'Select at least one payout.': 'Selecione ao menos um repasse.',
+  'Select at most 200 payouts.': 'Selecione no máximo 200 repasses.',
+  'The same payout was provided more than once.': 'O mesmo repasse foi informado mais de uma vez.',
   'Select at least one coverage.': 'Selecione ao menos uma cobertura.',
   'The same coverage was provided more than once.':
     'A mesma cobertura foi informada mais de uma vez.',
@@ -322,6 +339,10 @@ const MESSAGES: Record<string, string> = {
 
 /** Mensagens com valores variáveis. */
 const PATTERNS: Array<[RegExp, (match: RegExpMatchArray) => string]> = [
+  [
+    /^The settlement date cannot be before the competence date \((\d{4})-(\d{2})-(\d{2})\)\.$/,
+    (m) => `A data de liquidação não pode ser anterior à competência (${m[3]}/${m[2]}/${m[1]}).`,
+  ],
   [
     /^The percentage must be between (.+) and 100\.$/,
     (m) => `O percentual deve estar entre ${m[1]} e 100.`,

@@ -66,11 +66,13 @@ export function CancelPolicyDialog({
     RESOURCES.policies,
     (body) => ({ path: `/policies/${policy.id}/cancel`, method: 'POST', body }),
     {
-      alsoInvalidate: [RESOURCES.clients],
+      // Restituição > 0 gera o estorno da comissão e dos repasses.
+      alsoInvalidate: [RESOURCES.clients, RESOURCES.commissions, RESOURCES.commissionSplits],
       onSuccess: () => {
         toast.success({
           title: 'Apólice cancelada.',
-          description: 'As parcelas em aberto foram canceladas junto.',
+          description:
+            'As parcelas em aberto foram canceladas junto. Havendo restituição, a comissão foi estornada.',
         });
         onClose();
       },

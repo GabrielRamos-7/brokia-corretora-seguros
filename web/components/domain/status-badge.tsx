@@ -7,17 +7,23 @@
 import type { ReactNode } from 'react';
 import {
   CLAIM_STATUS_LABELS,
+  COMMISSION_KIND_LABELS,
+  COMMISSION_STATUS_LABELS,
   ENDORSEMENT_STATUS_LABELS,
   INSTALLMENT_STATUS_LABELS,
   POLICY_STATUS_LABELS,
   PROPOSAL_STATUS_LABELS,
   RENEWAL_STATUS_LABELS,
+  SPLIT_STATUS_LABELS,
   type ClaimStatus,
+  type CommissionKind,
+  type CommissionStatus,
   type EndorsementStatus,
   type InstallmentStatus,
   type PolicyStatus,
   type ProposalStatus,
   type RenewalStatus,
+  type SplitStatus,
 } from '@brokia/shared';
 import { Badge, type BadgeTone } from '@/components/ui/badge';
 
@@ -112,4 +118,20 @@ export function ClaimStatusBadge({ status }: { status: ClaimStatus }) {
 
 export function RenewalStatusBadge({ status }: { status: RenewalStatus }) {
   return <StatusBadge status={status}>{RENEWAL_STATUS_LABELS[status]}</StatusBadge>;
+}
+
+export function CommissionStatusBadge({ status }: { status: CommissionStatus }) {
+  return <StatusBadge status={status}>{COMMISSION_STATUS_LABELS[status]}</StatusBadge>;
+}
+
+/** Repasse: `REVERSED` (estornado) é negativo; `PAID` positivo; `PENDING` neutro. */
+export function SplitStatusBadge({ status }: { status: SplitStatus }) {
+  return <StatusBadge status={status}>{SPLIT_STATUS_LABELS[status]}</StatusBadge>;
+}
+
+/** Tipo da comissão/repasse: estorno em `danger` (valor negativo), regular neutro. */
+export function CommissionKindBadge({ kind }: { kind: CommissionKind }) {
+  return (
+    <Badge tone={kind === 'REVERSAL' ? 'danger' : 'forest'}>{COMMISSION_KIND_LABELS[kind]}</Badge>
+  );
 }

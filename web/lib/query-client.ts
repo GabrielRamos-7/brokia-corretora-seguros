@@ -58,5 +58,7 @@ export const RESOURCES = {
   endorsements: 'endorsements',
   claims: 'claims',
   renewals: 'renewals',
+  commissions: 'commissions',
+  commissionSplits: 'commission-splits',
 } as const;
 export type ResourceName = (typeof RESOURCES)[keyof typeof RESOURCES];

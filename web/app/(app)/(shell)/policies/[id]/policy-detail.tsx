@@ -1,8 +1,8 @@
 'use client';
 
 // Detalhe da apólice (PRD, seção 12.3): Resumo, Itens e coberturas, Parcelas (pagar e desfazer),
-// Endossos, Sinistros, Renovação e Anexos, com as ações de novo endosso, abrir sinistro e cancelar.
-// Comissões e resumo IA chegam com os próprios módulos.
+// Endossos, Sinistros, Comissões, Renovação e Anexos, com as ações de novo endosso, abrir sinistro
+// e cancelar. O resumo IA chega com o próprio módulo.
 import Link from 'next/link';
 import { useParams, usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
@@ -34,18 +34,27 @@ import {
   todayDateOnly,
 } from '@/lib/format';
 import { RESOURCES } from '@/lib/query-client';
+import { canSeePolicyCommissions, PolicyCommissionsTab } from './commissions-tab';
 import { InstallmentsTab, useInstallments } from './installments-tab';
 import { CancelPolicyDialog, PolicyNotesDialog } from './policy-dialogs';
 import { RenewalTab } from './renewal-tab';
 
 type Tab =
-  'summary' | 'items' | 'installments' | 'endorsements' | 'claims' | 'renewal' | 'attachments';
+  | 'summary'
+  | 'items'
+  | 'installments'
+  | 'endorsements'
+  | 'claims'
+  | 'commissions'
+  | 'renewal'
+  | 'attachments';
 const TABS: Tab[] = [
   'summary',
   'items',
   'installments',
   'endorsements',
   'claims',
+  'commissions',
   'renewal',
   'attachments',
 ];
@@ -302,8 +311,12 @@ export function PolicyDetail() {
   const { can } = usePermissions();
   const [dialog, setDialog] = useState<'cancel' | 'notes' | null>(null);
   const policy = useResourceDetail<PolicyResponse>(RESOURCES.policies, id);
+  const showCommissions = canSeePolicyCommissions(can);
   const requested = searchParams.get('tab') as Tab | null;
-  const tab: Tab = requested && TABS.includes(requested) ? requested : 'summary';
+  const tab: Tab =
+    requested && TABS.includes(requested) && (requested !== 'commissions' || showCommissions)
+      ? requested
+      : 'summary';
 
   const setTab = (next: Tab) => {
     router.replace(next === 'summary' ? pathname : `${pathname}?tab=${next}`, { scroll: false });
@@ -405,6 +418,7 @@ export function PolicyDetail() {
           { value: 'installments', label: 'Parcelas', count: p.installmentsCount },
           { value: 'endorsements', label: 'Endossos' },
           { value: 'claims', label: 'Sinistros' },
+          ...(showCommissions ? [{ value: 'commissions' as const, label: 'Comissões' }] : []),
           { value: 'renewal', label: 'Renovação' },
           { value: 'attachments', label: 'Anexos' },
         ]}
@@ -437,6 +451,7 @@ export function PolicyDetail() {
           <PolicyEndorsementsTable policyId={p.id} canCreate={canEndorse} />
         )}
         {tab === 'claims' && <PolicyClaimsTable policyId={p.id} canCreate={canClaim} />}
+        {tab === 'commissions' && <PolicyCommissionsTab policy={p} />}
         {tab === 'renewal' && <RenewalTab policy={p} />}
         {tab === 'attachments' && (
           <AttachmentsPanel

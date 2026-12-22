@@ -35,6 +35,8 @@ export interface AsyncSelectProps {
   disabled?: boolean;
   invalid?: boolean;
   id?: string;
+  /** Nome acessível quando não há rótulo de campo (ex.: filtro). */
+  'aria-label'?: string;
   onBlur?: () => void;
 }
 
@@ -51,6 +53,7 @@ export function AsyncSelect({
   disabled,
   invalid,
   id,
+  'aria-label': ariaLabel,
   onBlur,
 }: AsyncSelectProps) {
   const field = useFieldControl();
@@ -150,6 +153,7 @@ export function AsyncSelect({
             aria-controls={listId}
             aria-activedescendant={activeId}
             aria-autocomplete="list"
+            aria-label={ariaLabel}
             aria-invalid={isInvalid || undefined}
             aria-describedby={field?.describedBy}
             value={query}
@@ -171,6 +175,7 @@ export function AsyncSelect({
           aria-expanded="false"
           aria-controls={listId}
           aria-haspopup="listbox"
+          aria-label={ariaLabel}
           aria-invalid={isInvalid || undefined}
           aria-describedby={field?.describedBy}
           disabled={disabled}

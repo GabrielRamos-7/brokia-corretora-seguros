@@ -67,7 +67,12 @@ function ActionDialog({
         { method: 'POST', body },
       ),
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: [RESOURCES.policies] });
+      // A comissão nasce (ou é cancelada) junto com o pagamento.
+      await Promise.all(
+        [RESOURCES.policies, RESOURCES.commissions, RESOURCES.commissionSplits].map((name) =>
+          queryClient.invalidateQueries({ queryKey: [name] }),
+        ),
+      );
       toast.success(
         isPay
           ? `Pagamento da parcela ${installment.label} registrado.`
