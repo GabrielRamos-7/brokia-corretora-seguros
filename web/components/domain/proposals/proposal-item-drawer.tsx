@@ -13,30 +13,24 @@ import {
   type ProposalItemCreateBody,
 } from '@brokia/shared';
 import { AsyncSelect } from '@/components/forms/async-select';
-import { MoneyInput } from '@/components/forms/money-input';
+import {
+  CoveragePicker,
+  EMPTY_COVERAGE,
+  type CoverageDraft,
+} from '@/components/domain/coverage-picker';
 import { loadCoveredItems } from '@/components/domain/option-loaders';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Drawer } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
-import { Icon } from '@/components/ui/icon';
-import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
 import { toast } from '@/components/ui/toast';
 import { useResourceDetail } from '@/hooks/use-resource';
 import { ApiError, errorMessage } from '@/lib/api-error';
 import { translateKnownMessage } from '@/lib/api-messages';
-import { cn } from '@/lib/cn';
 import { RESOURCES } from '@/lib/query-client';
 import type { ItemCoverageView, ItemView } from './item-view';
 
 const FORM_ID = 'proposal-item-form';
-
-interface CoverageDraft {
-  insuredAmount: string;
-  deductibleAmount: string;
-  premiumAmount: string;
-}
 
 type Errors = Record<string, string>;
 
@@ -132,15 +126,14 @@ function ItemForm({
     setSeeded(true);
     const basic = line.data.coverages.find((c) => c.isBasic && c.status === 'ACTIVE');
     if (basic) {
-      setSelection({ [basic.id]: { insuredAmount: '', deductibleAmount: '', premiumAmount: '' } });
+      setSelection({ [basic.id]: { ...EMPTY_COVERAGE } });
     }
   }
 
   const toggle = (coverageId: string, checked: boolean) => {
     setSelection((current) => {
       const next = { ...current };
-      if (checked)
-        next[coverageId] = { insuredAmount: '', deductibleAmount: '', premiumAmount: '' };
+      if (checked) next[coverageId] = { ...EMPTY_COVERAGE };
       else delete next[coverageId];
       return next;
     });
@@ -307,97 +300,20 @@ function ItemForm({
         )}
       </Field>
 
-      <fieldset className="flex flex-col gap-3">
-        <legend className="mb-3 text-sm font-medium text-forest-800">
-          Coberturas de {line.data?.name ?? 'ramo'}
-        </legend>
-        {errors.coverages && (
-          <p className="flex items-start gap-1.5 text-xs font-medium text-danger-700">
-            <Icon name="lucide:circle-alert" size={14} className="mt-px shrink-0" />
-            {errors.coverages}
-          </p>
-        )}
-        {line.isPending ? (
-          Array.from({ length: 3 }, (_, i) => <Skeleton key={i} className="h-16" />)
-        ) : catalog.length === 0 ? (
-          <p className="rounded-2xl border border-warning-200 bg-warning-50 p-4 text-sm text-warning-800">
-            Este ramo não tem coberturas ativas. Cadastre-as em Ramos antes de montar o item.
-          </p>
-        ) : (
-          catalog.map((coverage) => {
-            const draft = selection[coverage.coverageId];
-            const checked = !!draft;
-            const inactive = !line.data?.coverages.some(
-              (l) => l.id === coverage.coverageId && l.status === 'ACTIVE',
-            );
-            return (
-              <div
-                key={coverage.coverageId}
-                className={cn(
-                  'rounded-2xl border transition-colors duration-200',
-                  checked ? 'border-emerald-500/30 bg-emerald-50/40' : 'border-forest-900/10',
-                )}
-              >
-                <label className="flex cursor-pointer items-center gap-3 px-4 py-3">
-                  <span className="relative flex size-5 shrink-0 items-center justify-center">
-                    <input
-                      type="checkbox"
-                      checked={checked}
-                      onChange={(event) => toggle(coverage.coverageId, event.target.checked)}
-                      className="peer size-5 cursor-pointer appearance-none rounded-md border border-forest-900/20 bg-white transition-all checked:border-emerald-500 checked:bg-emerald-500 focus-visible:ring-4 focus-visible:ring-emerald-500/15 focus-visible:outline-none"
-                    />
-                    <Icon
-                      name="lucide:check"
-                      size={14}
-                      className="pointer-events-none absolute text-forest-950 opacity-0 peer-checked:opacity-100"
-                    />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-sm text-forest-950">{coverage.name}</span>
-                    <span className="font-mono text-[11px] text-forest-600">{coverage.code}</span>
-                  </span>
-                  {coverage.isBasic && <Badge tone="emerald">Básica</Badge>}
-                  {inactive && <Badge tone="warning">Inativa</Badge>}
-                </label>
-                {checked && (
-                  <div className="grid gap-4 border-t border-forest-900/5 px-4 py-4 sm:grid-cols-2">
-                    <Field
-                      label="Importância segurada"
-                      error={errors[`${coverage.coverageId}.insuredAmount`]}
-                      className="sm:col-span-2"
-                    >
-                      <MoneyInput
-                        value={draft.insuredAmount}
-                        onValueChange={(v) => setAmount(coverage.coverageId, 'insuredAmount', v)}
-                      />
-                    </Field>
-                    <Field
-                      label="Franquia"
-                      optional
-                      error={errors[`${coverage.coverageId}.deductibleAmount`]}
-                    >
-                      <MoneyInput
-                        value={draft.deductibleAmount}
-                        onValueChange={(v) => setAmount(coverage.coverageId, 'deductibleAmount', v)}
-                      />
-                    </Field>
-                    <Field
-                      label="Prêmio da cobertura"
-                      optional
-                      error={errors[`${coverage.coverageId}.premiumAmount`]}
-                    >
-                      <MoneyInput
-                        value={draft.premiumAmount}
-                        onValueChange={(v) => setAmount(coverage.coverageId, 'premiumAmount', v)}
-                      />
-                    </Field>
-                  </div>
-                )}
-              </div>
-            );
-          })
-        )}
-      </fieldset>
+      <CoveragePicker
+        legend={<>Coberturas de {line.data?.name ?? 'ramo'}</>}
+        catalog={catalog.map((coverage) => ({
+          ...coverage,
+          inactive: !line.data?.coverages.some(
+            (l) => l.id === coverage.coverageId && l.status === 'ACTIVE',
+          ),
+        }))}
+        selection={selection}
+        errors={errors}
+        loading={line.isPending}
+        onToggle={toggle}
+        onAmount={setAmount}
+      />
 
       <Field label="Observações do item" optional error={errors.notes}>
         <Textarea rows={3} value={notes} onChange={(event) => setNotes(event.target.value)} />

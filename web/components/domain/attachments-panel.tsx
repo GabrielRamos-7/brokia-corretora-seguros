@@ -41,6 +41,7 @@ const OWNER_RESOURCE: Partial<Record<AttachmentOwnerType, ResourceName>> = {
   CLIENT: RESOURCES.clients,
   PROPOSAL: RESOURCES.proposals,
   POLICY: RESOURCES.policies,
+  CLAIM: RESOURCES.claims,
 };
 
 interface QueuedUpload {

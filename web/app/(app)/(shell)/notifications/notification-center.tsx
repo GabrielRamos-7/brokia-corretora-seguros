@@ -11,6 +11,7 @@ import { Pagination } from '@/components/ui/pagination';
 import { Segmented } from '@/components/ui/segmented';
 import { Skeleton } from '@/components/ui/skeleton';
 import { PageHeader } from '@/components/layout/page-header';
+import { notificationHref } from '@/components/domain/notification-meta';
 import { NotificationItem } from '@/components/layout/notification-item';
 import {
   useMarkAllRead,
@@ -35,7 +36,8 @@ export function NotificationCenter() {
 
   const open = (notification: NotificationResponse) => {
     if (!notification.readAt) markRead.mutate(notification.id);
-    if (notification.link) router.push(notification.link);
+    const href = notificationHref(notification);
+    if (href) router.push(href);
   };
 
   return (

@@ -263,6 +263,61 @@ const MESSAGES: Record<string, string> = {
   'You can only delete the attachments you uploaded.': 'Você só pode excluir os anexos que enviou.',
   'You can only delete the proposals you created.': 'Você só pode excluir as propostas que criou.',
   'Your producer record has no agent.': 'O seu cadastro de produtor não tem agente.',
+  // Endossos, sinistros e renovações (Sprint 11).
+  'A coverage cannot be changed and removed at the same time.':
+    'Uma cobertura não pode ser alterada e removida ao mesmo tempo.',
+  'A premium adjustment needs a premium difference other than 0.':
+    'O ajuste de prêmio precisa de uma diferença de prêmio diferente de zero.',
+  'An additional charge needs the number of installments and the first due date.':
+    'A cobrança adicional precisa da quantidade de parcelas e do primeiro vencimento.',
+  'Cadastral endorsements cannot change the premium (use 0).':
+    'Endosso cadastral não altera o prêmio (use 0).',
+  'Endorsement not found.': 'Endosso não encontrado.',
+  'Endorsement number already registered for this policy.':
+    'Número de endosso já registrado para esta apólice.',
+  'Finished claims cannot be changed.': 'Sinistros encerrados não podem ser alterados.',
+  'Invalid occurrence/report dates.': 'Datas de ocorrência/comunicação inválidas.',
+  'List at least one changed field.': 'Informe ao menos um campo alterado.',
+  'Only active or expired policies can be renewed.':
+    'Só apólices vigentes ou vencidas podem ser renovadas.',
+  'Only active policies can receive endorsements.': 'Só apólices vigentes recebem endossos.',
+  'Only draft endorsements can be edited.': 'Só endossos em rascunho podem ser editados.',
+  'Only draft or requested endorsements can be issued.':
+    'Só endossos em rascunho ou solicitados podem ser emitidos.',
+  'Only pending or in-progress renewals can be changed.':
+    'Só renovações pendentes ou em andamento podem ser alteradas.',
+  'Provide at least one coverage to add, change or remove.':
+    'Informe ao menos uma cobertura para incluir, alterar ou remover.',
+  'Provide the endorsement number.': 'Informe o número do endosso.',
+  'Renewal not found.': 'Renovação não encontrada.',
+  'The claim was changed by another request; reload it and try again.':
+    'O sinistro foi alterado por outra pessoa; recarregue e tente de novo.',
+  'The coverage does not belong to the policy line or is inactive.':
+    'A cobertura não pertence ao ramo da apólice ou está inativa.',
+  'The coverage to remove is not in the item.': 'A cobertura a remover não está no item.',
+  'The covered item does not belong to the policy client.':
+    'O item coberto não pertence ao cliente da apólice.',
+  'The endorsement was changed by another request; reload it and try again.':
+    'O endosso foi alterado por outra pessoa; recarregue e tente de novo.',
+  'The informed item does not belong to this policy.':
+    'O item informado não pertence a esta apólice.',
+  'The item must keep at least one coverage.': 'O item deve manter ao menos uma cobertura.',
+  'The item was not covered on the occurrence date.':
+    'O item não estava coberto na data de ocorrência.',
+  'The occurrence date is outside the policy term.':
+    'A data de ocorrência está fora da vigência da apólice.',
+  'The occurrence is after the policy cancellation.':
+    'A ocorrência é posterior ao cancelamento da apólice.',
+  'The policy must keep at least one active item.': 'A apólice deve manter ao menos um item ativo.',
+  'The renewal already has a proposal in progress.':
+    'A renovação já tem uma proposta em andamento.',
+  'The renewal was changed by another request; reload it and try again.':
+    'A renovação foi alterada por outra pessoa; recarregue e tente de novo.',
+  'The user cannot access the policy of this renewal.':
+    'O usuário não tem acesso à apólice desta renovação.',
+  'The user is not a member of this brokerage.': 'O usuário não é membro desta corretora.',
+  'This policy already has a renewal.': 'Esta apólice já tem uma renovação.',
+  'Write the note.': 'Escreva a nota.',
 };
 
 /** Mensagens com valores variáveis. */
@@ -283,7 +338,7 @@ const PATTERNS: Array<[RegExp, (match: RegExpMatchArray) => string]> = [
   [/^Invalid sort\./, () => 'Ordenação inválida.'],
   [
     /^Invalid status transition: \w+ → \w+\.$/,
-    () => 'Esta mudança de status não é possível no estado atual da proposta.',
+    () => 'Esta mudança de status não é possível no estado atual do registro.',
   ],
   [
     /^Include the basic coverage "(.+)" of the line\.$/,
@@ -314,6 +369,29 @@ const PATTERNS: Array<[RegExp, (match: RegExpMatchArray) => string]> = [
     /^The refund cannot exceed the net premium of the paid installments \((.+)\)\.$/,
     (m) =>
       `A restituição não pode passar do prêmio líquido das parcelas pagas (${formatMoney(m[1] ?? '')}).`,
+  ],
+  [
+    /^The effective date must be within the policy term \((\d{4})-(\d{2})-(\d{2}) to (\d{4})-(\d{2})-(\d{2})\)\.$/,
+    (m) =>
+      `A data de efeito deve estar dentro da vigência (${m[3]}/${m[2]}/${m[1]} a ${m[6]}/${m[5]}/${m[4]}).`,
+  ],
+  [
+    /^The refund cannot exceed the paid net premium of the policy \((.+) available\)\.$/,
+    (m) =>
+      `A restituição não pode passar do prêmio líquido pago da apólice (${formatMoney(m[1] ?? '')} disponíveis).`,
+  ],
+  [
+    /^The item "(.+)" is already active in the policy\.$/,
+    (m) => `O item "${m[1]}" já está ativo na apólice.`,
+  ],
+  [/^The item "(.+)" is not active\.$/, (m) => `O item "${m[1]}" não está ativo.`],
+  [
+    /^The paid amount cannot exceed the approved amount \((.+)\)\.$/,
+    (m) => `O valor pago não pode passar do valor aprovado (${formatMoney(m[1] ?? '')}).`,
+  ],
+  [
+    /^The payment date must be between the occurrence date \((\d{4})-(\d{2})-(\d{2})\) and today\.$/,
+    (m) => `A data do pagamento deve ficar entre a ocorrência (${m[3]}/${m[2]}/${m[1]}) e hoje.`,
   ],
 ];
 

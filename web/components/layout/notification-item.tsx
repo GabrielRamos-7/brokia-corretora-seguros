@@ -7,6 +7,7 @@ import { Icon } from '@/components/ui/icon';
 import {
   NOTIFICATION_META,
   NOTIFICATION_TONE_CLASSES,
+  notificationLinkLabel,
 } from '@/components/domain/notification-meta';
 
 /** Linha de notificação (sino e central): ícone por tipo, título, corpo, tempo e ponto de não lida. */
@@ -70,7 +71,7 @@ export function NotificationItem({
           </time>
           {notification.link && !compact && (
             <span className="inline-flex items-center gap-1 font-sans text-xs font-semibold text-emerald-700 opacity-0 transition-opacity group-hover:opacity-100">
-              Abrir
+              {notificationLinkLabel(notification.type)}
               <Icon name="lucide:arrow-right" size={14} />
             </span>
           )}

@@ -1,5 +1,5 @@
 // Aparência de cada tipo de notificação (ícone e tom), usada pelo sino e pela central.
-import type { NotificationType } from '@brokia/shared';
+import type { NotificationResponse, NotificationType } from '@brokia/shared';
 import type { IconName } from '@/components/ui/icons';
 
 export type NotificationTone = 'emerald' | 'forest' | 'warning' | 'danger';
@@ -30,3 +30,23 @@ export const TOAST_TYPES: ReadonlySet<NotificationType> = new Set([
   'REPORT_READY',
   'AI_SUMMARY_COMPLETED',
 ]);
+
+/**
+ * Destino da notificação no app. A API aponta para o registro (`/renewals/:id`,
+ * `/policies/:id`); parcela vencida abre direto na aba Parcelas da apólice.
+ */
+export function notificationHref(notification: NotificationResponse): string | null {
+  const { link, type } = notification;
+  if (!link) return null;
+  if (type === 'INSTALLMENT_OVERDUE' && /^\/policies\/[^/?#]+$/.test(link)) {
+    return `${link}?tab=installments`;
+  }
+  return link;
+}
+
+/** Rótulo da ação que leva ao registro. */
+export function notificationLinkLabel(type: NotificationType): string {
+  if (type === 'RENEWAL_DUE') return 'Abrir renovação';
+  if (type === 'INSTALLMENT_OVERDUE') return 'Ver parcelas';
+  return 'Abrir';
+}

@@ -11,7 +11,11 @@ import { Icon } from '@/components/ui/icon';
 import { Popover } from '@/components/ui/popover';
 import { Skeleton } from '@/components/ui/skeleton';
 import { toast } from '@/components/ui/toast';
-import { TOAST_TYPES } from '@/components/domain/notification-meta';
+import {
+  notificationHref,
+  notificationLinkLabel,
+  TOAST_TYPES,
+} from '@/components/domain/notification-meta';
 import {
   useMarkAllRead,
   useMarkRead,
@@ -30,9 +34,10 @@ function BellPanel({ close }: { close: () => void }) {
 
   const open = (notification: NotificationResponse) => {
     if (!notification.readAt) markRead.mutate(notification.id);
-    if (notification.link) {
+    const href = notificationHref(notification);
+    if (href) {
       close();
-      router.push(notification.link);
+      router.push(href);
     }
   };
 
@@ -112,10 +117,11 @@ export function NotificationBell({ brokerageId }: { brokerageId: string }) {
     setRinging(true);
     setTimeout(() => setRinging(false), 1200);
     if (TOAST_TYPES.has(notification.type)) {
+      const href = notificationHref(notification);
       toast.success({
         title: notification.title,
         description: notification.body,
-        action: notification.link ? { label: 'Abrir', href: notification.link } : undefined,
+        action: href ? { label: notificationLinkLabel(notification.type), href } : undefined,
       });
     }
   });

@@ -117,6 +117,22 @@ export function formatMoney(value: string | number | null | undefined): string {
   return moneyFmt.format(Number(value));
 }
 
+/** Valor com sinal explícito: "+R$ 100,00", "−R$ 50,00" ou "R$ 0,00" (diferenças de prêmio). */
+export function formatSignedMoney(value: string | number | null | undefined): string {
+  if (value === null || value === undefined || value === '') return '';
+  const n = Number(value);
+  if (n === 0) return moneyFmt.format(0);
+  return `${n > 0 ? '+' : '−'}${moneyFmt.format(Math.abs(n))}`;
+}
+
+/** Soma dias a uma data `AAAA-MM-DD`. */
+export function addDaysDateOnly(value: string, days: number): string {
+  const [y, m, d] = value.split('-').map(Number);
+  if (!y || !m || !d) return '';
+  const date = new Date(Date.UTC(y, m - 1, d + days));
+  return date.toISOString().slice(0, 10);
+}
+
 /** 15,5% */
 export function formatPercent(value: string | number | null | undefined): string {
   if (value === null || value === undefined || value === '') return '';

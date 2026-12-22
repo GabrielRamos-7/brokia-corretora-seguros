@@ -1,6 +1,12 @@
 // Opções de seletores montadas a partir dos rótulos de @brokia/shared (fonte única dos enums).
 import {
   ASSIGNABLE_ROLES,
+  CLAIM_STATUS_LABELS,
+  CLAIM_STATUSES,
+  ENDORSEMENT_STATUS_LABELS,
+  ENDORSEMENT_STATUSES,
+  ENDORSEMENT_TYPE_LABELS,
+  ENDORSEMENT_TYPES,
   COVERED_ITEM_TYPE_LABELS,
   COVERED_ITEM_TYPES,
   INSTALLMENT_STATUS_LABELS,
@@ -15,6 +21,8 @@ import {
   PROPOSAL_STATUSES,
   RECORD_STATUS_LABELS,
   RECORD_STATUSES,
+  RENEWAL_STATUS_LABELS,
+  RENEWAL_STATUSES,
   ROLE_LABELS,
   TENANT_ROLES,
   UF_CODES,
@@ -66,6 +74,26 @@ export const INSTALLMENT_STATUS_OPTIONS: SelectOption[] = INSTALLMENT_STATUSES.m
 export const PAYMENT_METHOD_OPTIONS: SelectOption[] = PAYMENT_METHODS.map((value) => ({
   value,
   label: PAYMENT_METHOD_LABELS[value],
+}));
+
+export const ENDORSEMENT_STATUS_OPTIONS: SelectOption[] = ENDORSEMENT_STATUSES.map((value) => ({
+  value,
+  label: ENDORSEMENT_STATUS_LABELS[value],
+}));
+
+export const ENDORSEMENT_TYPE_OPTIONS: SelectOption[] = ENDORSEMENT_TYPES.map((value) => ({
+  value,
+  label: ENDORSEMENT_TYPE_LABELS[value],
+}));
+
+export const CLAIM_STATUS_OPTIONS: SelectOption[] = CLAIM_STATUSES.map((value) => ({
+  value,
+  label: CLAIM_STATUS_LABELS[value],
+}));
+
+export const RENEWAL_STATUS_OPTIONS: SelectOption[] = RENEWAL_STATUSES.map((value) => ({
+  value,
+  label: RENEWAL_STATUS_LABELS[value],
 }));
 
 /** Quantidade de parcelas aceita pelos contratos (1 a 12). */

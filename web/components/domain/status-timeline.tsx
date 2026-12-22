@@ -1,14 +1,15 @@
-// Linha do tempo de status (PRD, seção 12.5): proposta e, mais adiante, sinistro. Derivada do DS
-// (documentada em "Componentes da aplicação"): discos de 32 px ligados por um traço vertical;
+// Linha do tempo de status (PRD, seção 12.5): proposta, endosso e histórico do sinistro. Derivada
+// do DS (documentada em "Componentes da aplicação"): discos de 32 px ligados por um traço vertical;
 // etapa feita em emerald-500 com check, atual com anel emerald pulsante, futura em contorno
-// forest e desfecho negativo em danger. Datas em mono. Quem chama monta as etapas a partir dos
-// dados da API; o componente só desenha.
+// forest, desfecho negativo em danger e nota (registro sem mudança de status) em forest-50 com
+// balão. Datas em mono. Quem chama monta as etapas a partir dos dados da API; o componente só
+// desenha.
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 import { Icon } from '@/components/ui/icon';
 import type { IconName } from '@/components/ui/icons';
 
-export type TimelineState = 'done' | 'current' | 'upcoming' | 'failed';
+export type TimelineState = 'done' | 'current' | 'upcoming' | 'failed' | 'note';
 
 export interface TimelineStep {
   key: string;
@@ -24,6 +25,7 @@ const discs: Record<TimelineState, string> = {
   current: 'border-emerald-500 bg-white text-emerald-700 ring-4 ring-emerald-500/15',
   upcoming: 'border-forest-200 bg-white text-forest-400',
   failed: 'border-danger-600 bg-danger-600 text-white',
+  note: 'border-forest-900/10 bg-forest-50 text-forest-600',
 };
 
 const icons: Record<TimelineState, IconName> = {
@@ -31,6 +33,7 @@ const icons: Record<TimelineState, IconName> = {
   current: 'lucide:circle',
   upcoming: 'lucide:circle',
   failed: 'lucide:x',
+  note: 'lucide:message-square',
 };
 
 export function StatusTimeline({
@@ -59,7 +62,7 @@ export function StatusTimeline({
                 aria-hidden
                 className={cn(
                   'absolute top-9 bottom-1 left-4 w-px -translate-x-1/2',
-                  step.state === 'done' && next?.state !== 'upcoming'
+                  (step.state === 'done' || step.state === 'note') && next?.state !== 'upcoming'
                     ? 'bg-emerald-500/50'
                     : 'bg-forest-900/10',
                 )}
@@ -76,7 +79,7 @@ export function StatusTimeline({
               ) : (
                 <Icon
                   name={icons[step.state]}
-                  size={step.state === 'upcoming' ? 10 : 16}
+                  size={step.state === 'upcoming' ? 10 : step.state === 'note' ? 14 : 16}
                   className={cn(step.state === 'upcoming' && 'fill-current opacity-40')}
                 />
               )}

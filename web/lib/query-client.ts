@@ -55,5 +55,8 @@ export const RESOURCES = {
   proposals: 'proposals',
   policies: 'policies',
   attachments: 'attachments',
+  endorsements: 'endorsements',
+  claims: 'claims',
+  renewals: 'renewals',
 } as const;
 export type ResourceName = (typeof RESOURCES)[keyof typeof RESOURCES];

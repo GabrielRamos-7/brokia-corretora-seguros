@@ -8,11 +8,13 @@ import type {
   MemberResponse,
   PartnerKind,
   PartnerResponse,
+  PolicyListItem,
+  PolicyStatus,
 } from '@brokia/shared';
 import { COVERED_ITEM_TYPE_LABELS, ROLE_LABELS } from '@brokia/shared';
 import type { AsyncOption } from '@/components/forms/async-select';
 import { api, type Paginated } from '@/lib/api-client';
-import { formatPercent, formatPersonDocument } from '@/lib/format';
+import { formatPercent, formatPersonDocument, formatTerm } from '@/lib/format';
 
 const PAGE_SIZE = 20;
 
@@ -132,7 +134,11 @@ export async function loadLines(q: string, signal: AbortSignal): Promise<AsyncOp
 }
 
 /** Itens cobertos ativos do cliente; os de `exclude` (já na proposta) aparecem indisponíveis. */
-export function loadCoveredItems(clientId: string, exclude: readonly string[] = []) {
+export function loadCoveredItems(
+  clientId: string,
+  exclude: readonly string[] = [],
+  takenLabel = 'Já está na proposta',
+) {
   return async (q: string, signal: AbortSignal): Promise<AsyncOption[]> => {
     const page = await api<Paginated<CoveredItemResponse>>('/covered-items', {
       query: {
@@ -150,10 +156,59 @@ export function loadCoveredItems(clientId: string, exclude: readonly string[] = 
         value: item.id,
         label: item.description,
         description: taken
-          ? 'Já está na proposta'
+          ? takenLabel
           : [COVERED_ITEM_TYPE_LABELS[item.type], item.identifier].filter(Boolean).join(' · '),
         disabled: taken,
       };
+    });
+  };
+}
+
+/** Todos os membros da corretora (responsável por uma renovação). */
+export async function loadAssignees(q: string, signal: AbortSignal): Promise<AsyncOption[]> {
+  const page = await api<Paginated<MemberResponse>>('/members', {
+    query: { q: q || undefined, pageSize: PAGE_SIZE },
+    signal,
+  });
+  return page.data.map((member) => ({
+    value: member.userId,
+    label: member.name,
+    description: `${ROLE_LABELS[member.role]} · ${member.email}`,
+  }));
+}
+
+export function policyOption(
+  policy: Pick<PolicyListItem, 'id' | 'policyNumber' | 'startDate' | 'endDate'> & {
+    client: { name: string };
+  },
+): AsyncOption {
+  return {
+    value: policy.id,
+    label: `${policy.policyNumber} · ${policy.client.name}`,
+    description: formatTerm(policy.startDate, policy.endDate),
+  };
+}
+
+/**
+ * Apólices da carteira por número ou cliente. `statuses` limita a escolha (endosso só em vigente);
+ * as demais aparecem indisponíveis com o motivo.
+ */
+export function loadPolicies(statuses?: readonly PolicyStatus[], unavailable = 'Indisponível') {
+  return async (q: string, signal: AbortSignal): Promise<AsyncOption[]> => {
+    const page = await api<Paginated<PolicyListItem>>('/policies', {
+      query: {
+        q: q || undefined,
+        status: statuses?.length === 1 ? statuses[0] : undefined,
+        pageSize: PAGE_SIZE,
+        sort: 'endDate:desc',
+      },
+      signal,
+    });
+    return page.data.map((policy) => {
+      const option = policyOption(policy);
+      return statuses && !statuses.includes(policy.status)
+        ? { ...option, description: `${option.description} · ${unavailable}`, disabled: true }
+        : option;
     });
   };
 }

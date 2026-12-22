@@ -1,20 +1,24 @@
 'use client';
 
-// Detalhe da apólice (PRD, seção 12.3) com as abas desta etapa: Resumo, Itens e coberturas,
-// Parcelas (pagar e desfazer) e Anexos, e a ação de cancelar. Endossos, sinistros, comissões,
-// renovação e resumo IA chegam com os próprios módulos.
+// Detalhe da apólice (PRD, seção 12.3): Resumo, Itens e coberturas, Parcelas (pagar e desfazer),
+// Endossos, Sinistros, Renovação e Anexos, com as ações de novo endosso, abrir sinistro e cancelar.
+// Comissões e resumo IA chegam com os próprios módulos.
 import Link from 'next/link';
 import { useParams, usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
-import { PAYMENT_METHOD_LABELS, type PolicyResponse } from '@brokia/shared';
+import { PAYMENT_METHOD_LABELS, RENEWAL_STATUS_LABELS, type PolicyResponse } from '@brokia/shared';
 import { AttachmentsPanel } from '@/components/domain/attachments-panel';
+import {
+  PolicyClaimsTable,
+  PolicyEndorsementsTable,
+} from '@/components/domain/post-sale/post-sale-tables';
 import type { ItemView } from '@/components/domain/proposals/item-view';
 import { ProposalItemsCard } from '@/components/domain/proposals/proposal-items-card';
 import { PolicyStatusBadge } from '@/components/domain/status-badge';
 import { BackLink, DetailError, DetailSkeleton } from '@/components/layout/detail-states';
 import { PageHeader } from '@/components/layout/page-header';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
+import { Button, ButtonLink } from '@/components/ui/button';
 import { Card, CardHeader } from '@/components/ui/card';
 import { DetailList } from '@/components/ui/detail-list';
 import { Icon } from '@/components/ui/icon';
@@ -32,18 +36,20 @@ import {
 import { RESOURCES } from '@/lib/query-client';
 import { InstallmentsTab, useInstallments } from './installments-tab';
 import { CancelPolicyDialog, PolicyNotesDialog } from './policy-dialogs';
+import { RenewalTab } from './renewal-tab';
 
-type Tab = 'summary' | 'items' | 'installments' | 'attachments';
-const TABS: Tab[] = ['summary', 'items', 'installments', 'attachments'];
+type Tab =
+  'summary' | 'items' | 'installments' | 'endorsements' | 'claims' | 'renewal' | 'attachments';
+const TABS: Tab[] = [
+  'summary',
+  'items',
+  'installments',
+  'endorsements',
+  'claims',
+  'renewal',
+  'attachments',
+];
 const TAB_ID = 'policy';
-
-const RENEWAL_LABELS: Record<NonNullable<PolicyResponse['renewal']>['status'], string> = {
-  PENDING: 'Pendente',
-  IN_PROGRESS: 'Em andamento',
-  RENEWED: 'Renovada',
-  LOST: 'Perdida',
-  CANCELLED: 'Cancelada',
-};
 
 function policyItems(policy: PolicyResponse): ItemView[] {
   return policy.items.map((item) => ({
@@ -238,7 +244,15 @@ function SummaryTab({
                   ? [
                       {
                         label: 'Renovação desta apólice',
-                        value: `${RENEWAL_LABELS[p.renewal.status]} · vence em ${formatDateOnly(p.renewal.dueDate)}`,
+                        value: (
+                          <Link
+                            href={`/renewals/${p.renewal.id}`}
+                            className="text-emerald-700 hover:underline"
+                          >
+                            {RENEWAL_STATUS_LABELS[p.renewal.status]} · vence em{' '}
+                            {formatDateOnly(p.renewal.dueDate)}
+                          </Link>
+                        ),
                       },
                       {
                         label: 'Nova apólice',
@@ -310,6 +324,9 @@ export function PolicyDetail() {
   const today = todayDateOnly();
   const canCancel = p.status === 'ACTIVE' && can('policy', 'cancel');
   const activeItems = p.items.filter((item) => item.status === 'ACTIVE').length;
+  const canEndorse = p.status === 'ACTIVE' && can('endorsement', 'create');
+  // Sinistro vale para qualquer status com ocorrência na vigência (PRD, seção 8.10).
+  const canClaim = can('claim', 'create');
 
   return (
     <div className="animate-rise">
@@ -332,16 +349,32 @@ export function PolicyDetail() {
           </span>
         }
         actions={
-          canCancel && (
-            <Button
-              variant="ghost"
-              icon="lucide:ban"
-              onClick={() => setDialog('cancel')}
-              className="text-danger-700 hover:bg-danger-50 hover:text-danger-700"
-            >
-              Cancelar apólice
-            </Button>
-          )
+          <>
+            {canCancel && (
+              <Button
+                variant="ghost"
+                icon="lucide:ban"
+                onClick={() => setDialog('cancel')}
+                className="text-danger-700 hover:bg-danger-50 hover:text-danger-700"
+              >
+                Cancelar apólice
+              </Button>
+            )}
+            {canEndorse && (
+              <ButtonLink
+                href={`/endorsements/new?policyId=${p.id}`}
+                variant="ghost"
+                icon="lucide:file-text"
+              >
+                Novo endosso
+              </ButtonLink>
+            )}
+            {canClaim && (
+              <ButtonLink href={`/claims/new?policyId=${p.id}`} variant="dark" icon="lucide:siren">
+                Abrir sinistro
+              </ButtonLink>
+            )}
+          </>
         }
       />
 
@@ -370,6 +403,9 @@ export function PolicyDetail() {
           { value: 'summary', label: 'Resumo' },
           { value: 'items', label: 'Itens e coberturas', count: activeItems },
           { value: 'installments', label: 'Parcelas', count: p.installmentsCount },
+          { value: 'endorsements', label: 'Endossos' },
+          { value: 'claims', label: 'Sinistros' },
+          { value: 'renewal', label: 'Renovação' },
           { value: 'attachments', label: 'Anexos' },
         ]}
         className="mb-6"
@@ -397,6 +433,11 @@ export function PolicyDetail() {
           />
         )}
         {tab === 'installments' && <InstallmentsTab policy={p} />}
+        {tab === 'endorsements' && (
+          <PolicyEndorsementsTable policyId={p.id} canCreate={canEndorse} />
+        )}
+        {tab === 'claims' && <PolicyClaimsTable policyId={p.id} canCreate={canClaim} />}
+        {tab === 'renewal' && <RenewalTab policy={p} />}
         {tab === 'attachments' && (
           <AttachmentsPanel
             ownerType="POLICY"

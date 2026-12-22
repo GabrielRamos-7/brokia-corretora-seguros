@@ -1,20 +1,29 @@
 // Mapa único status → cor (PRD, seção 12.2): positivo emerald, neutro forest, atenção warning,
 // negativo danger. Status desconhecido cai no neutro. O rótulo em pt-BR vem de quem chama ou dos
 // atalhos por domínio abaixo (rótulos de @brokia/shared). `CONVERTED` (proposta que virou apólice)
-// é desfecho positivo e entra no grupo emerald (documentado no DS, "Status badges").
+// é desfecho positivo e entra no grupo emerald (documentado no DS, "Status badges"), assim como
+// `ISSUED` (endosso emitido). `REQUESTED` (endosso solicitado) e `REPORTED` (sinistro comunicado)
+// aguardam terceiros e ficam no neutro.
 import type { ReactNode } from 'react';
 import {
+  CLAIM_STATUS_LABELS,
+  ENDORSEMENT_STATUS_LABELS,
   INSTALLMENT_STATUS_LABELS,
   POLICY_STATUS_LABELS,
   PROPOSAL_STATUS_LABELS,
+  RENEWAL_STATUS_LABELS,
+  type ClaimStatus,
+  type EndorsementStatus,
   type InstallmentStatus,
   type PolicyStatus,
   type ProposalStatus,
+  type RenewalStatus,
 } from '@brokia/shared';
 import { Badge, type BadgeTone } from '@/components/ui/badge';
 
 const POSITIVE = [
   'ACTIVE',
+  'ISSUED',
   'APPROVED',
   'PAID',
   'SETTLED',
@@ -23,7 +32,17 @@ const POSITIVE = [
   'RENEWED',
   'CONVERTED',
 ];
-const NEUTRAL = ['DRAFT', 'PENDING', 'SENT', 'UNDER_ANALYSIS', 'EXPIRED', 'CLOSED', 'INACTIVE'];
+const NEUTRAL = [
+  'DRAFT',
+  'PENDING',
+  'SENT',
+  'REQUESTED',
+  'REPORTED',
+  'UNDER_ANALYSIS',
+  'EXPIRED',
+  'CLOSED',
+  'INACTIVE',
+];
 const ATTENTION = ['OVERDUE', 'PENDING_DOCUMENTS', 'IN_PROGRESS', 'PROCESSING'];
 const NEGATIVE = ['CANCELLED', 'REJECTED', 'DENIED', 'LOST', 'FAILED', 'REVERSED', 'WITHDRAWN'];
 
@@ -81,4 +100,16 @@ export function PolicyStatusBadge({
 
 export function InstallmentStatusBadge({ status }: { status: InstallmentStatus }) {
   return <StatusBadge status={status}>{INSTALLMENT_STATUS_LABELS[status]}</StatusBadge>;
+}
+
+export function EndorsementStatusBadge({ status }: { status: EndorsementStatus }) {
+  return <StatusBadge status={status}>{ENDORSEMENT_STATUS_LABELS[status]}</StatusBadge>;
+}
+
+export function ClaimStatusBadge({ status }: { status: ClaimStatus }) {
+  return <StatusBadge status={status}>{CLAIM_STATUS_LABELS[status]}</StatusBadge>;
+}
+
+export function RenewalStatusBadge({ status }: { status: RenewalStatus }) {
+  return <StatusBadge status={status}>{RENEWAL_STATUS_LABELS[status]}</StatusBadge>;
 }

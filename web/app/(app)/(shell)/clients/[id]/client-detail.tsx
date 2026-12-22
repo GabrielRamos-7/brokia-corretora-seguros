@@ -6,6 +6,7 @@ import { useParams, usePathname, useRouter, useSearchParams } from 'next/navigat
 import { useState } from 'react';
 import { PERSON_TYPE_LABELS, type ClientResponse } from '@brokia/shared';
 import { AttachmentsPanel } from '@/components/domain/attachments-panel';
+import { ClientClaimsTable } from '@/components/domain/post-sale/post-sale-tables';
 import {
   ClientPoliciesTable,
   ClientProposalsTable,
@@ -31,8 +32,8 @@ import {
 } from '@/lib/format';
 import { RESOURCES } from '@/lib/query-client';
 
-type Tab = 'data' | 'items' | 'proposals' | 'policies' | 'attachments';
-const TABS: Tab[] = ['data', 'items', 'proposals', 'policies', 'attachments'];
+type Tab = 'data' | 'items' | 'proposals' | 'policies' | 'claims' | 'attachments';
+const TABS: Tab[] = ['data', 'items', 'proposals', 'policies', 'claims', 'attachments'];
 const TAB_ID = 'client';
 
 function addressLine(c: ClientResponse): string {
@@ -266,6 +267,7 @@ export function ClientDetail() {
           { value: 'items', label: 'Itens cobertos', count: c.counts.coveredItems },
           { value: 'proposals', label: 'Propostas', count: c.counts.proposals },
           { value: 'policies', label: 'Apólices', count: c.counts.policies },
+          { value: 'claims', label: 'Sinistros', count: c.counts.claims },
           { value: 'attachments', label: 'Anexos', count: c.counts.attachments },
         ]}
         className="mb-6"
@@ -282,6 +284,7 @@ export function ClientDetail() {
         )}
         {tab === 'proposals' && <ClientProposalsTable clientId={c.id} canCreate={canPropose} />}
         {tab === 'policies' && <ClientPoliciesTable clientId={c.id} />}
+        {tab === 'claims' && <ClientClaimsTable clientId={c.id} />}
         {tab === 'attachments' && (
           <AttachmentsPanel
             ownerType="CLIENT"
