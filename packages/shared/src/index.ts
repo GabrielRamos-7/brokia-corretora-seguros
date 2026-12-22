@@ -14,4 +14,8 @@ export * from './contracts/insurers.js';
 export * from './contracts/lines.js';
 export * from './contracts/partners.js';
 export * from './contracts/covered-items.js';
+export * from './contracts/proposals.js';
+export * from './contracts/policies.js';
+export * from './contracts/installments.js';
+export * from './contracts/attachments.js';
 export * from './covered-item-details.js';

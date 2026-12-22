@@ -123,7 +123,7 @@ export function findClient(db: TenantClient, id: string, scope: PortfolioScope) 
 export function findClientRef(db: TenantClient, id: string, scope: PortfolioScope) {
   return db.client.findFirst({
     where: { AND: [{ id }, clientScopeWhere(scope)] },
-    select: { id: true, name: true, document: true, status: true },
+    select: { id: true, name: true, document: true, status: true, producerId: true },
   });
 }
 

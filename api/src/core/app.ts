@@ -31,6 +31,9 @@ import { linesRoutes } from '../modules/lines/lines.routes.js';
 import { coveragesRoutes } from '../modules/coverages/coverages.routes.js';
 import { partnersRoutes } from '../modules/partners/partners.routes.js';
 import { coveredItemsRoutes } from '../modules/covered-items/covered-items.routes.js';
+import { proposalsRoutes } from '../modules/proposals/proposals.routes.js';
+import { policiesRoutes } from '../modules/policies/policies.routes.js';
+import { attachmentsRoutes } from '../modules/attachments/attachments.routes.js';
 import { closeAllSseStreams } from '../shared/http/sse.js';
 import { notificationsHub } from '../shared/notifications/notifications.hub.js';
 import { basePrisma } from '../shared/db/base-prisma.js';
@@ -89,6 +92,9 @@ export async function buildApp(): Promise<FastifyInstance> {
       await v1.register(coveragesRoutes);
       await v1.register(partnersRoutes);
       await v1.register(coveredItemsRoutes);
+      await v1.register(proposalsRoutes);
+      await v1.register(policiesRoutes);
+      await v1.register(attachmentsRoutes);
     },
     { prefix: '/api/v1' },
   );

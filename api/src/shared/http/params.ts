@@ -5,10 +5,6 @@ import { z } from 'zod';
 export const idParamsSchema = z.object({ id: z.uuid() }).strict();
 export type IdParams = z.infer<typeof idParamsSchema>;
 
-/** Dono de um anexo: ?ownerType=CLIENT&ownerId=<uuid> (ou campos do multipart). */
-export const attachmentOwnerTypeSchema = z.enum(['CLIENT', 'PROPOSAL', 'POLICY', 'CLAIM']);
-export const ownerParamsSchema = z.object({
-  ownerType: attachmentOwnerTypeSchema,
-  ownerId: z.uuid(),
-});
-export type OwnerParams = z.infer<typeof ownerParamsSchema>;
+/** :id e :itemId (itens de proposta). */
+export const itemParamsSchema = z.object({ id: z.uuid(), itemId: z.uuid() }).strict();
+export type ItemParams = z.infer<typeof itemParamsSchema>;

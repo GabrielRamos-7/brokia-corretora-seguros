@@ -30,6 +30,8 @@ import { audit } from '../shared/audit/audit.service.js';
 import { createCredentialUser, hashUserPassword } from '../shared/auth/credentials.js';
 import type { RequestContext } from '../shared/context/request-context.js';
 import { basePrisma } from '../shared/db/base-prisma.js';
+import { getTenantPrisma } from '../shared/db/tenant-prisma.js';
+import { seedProposalsAndPolicies } from './seed-proposals.js';
 
 const log = createLogger('script');
 
@@ -571,6 +573,41 @@ async function seedCoveredItems(
   for (const type of types) await create(itemFor(type, faker.helpers.arrayElement(clientList)));
 }
 
+// ---------- Propostas e apólices (Sprint 9) ----------
+
+/** Faker semeado por corretora: a etapa dá o mesmo resultado no seed completo e no incremental. */
+async function seedProposalStage(ctx: RequestContext, index: number) {
+  faker.seed(SEED + 900 + index);
+  return seedProposalsAndPolicies(ctx, faker);
+}
+
+/** A etapa já rodou? Propostas do seed são criadas pelo contexto de sistema (`createdById` nulo). */
+async function hasSeededProposals(ctx: RequestContext): Promise<boolean> {
+  return (await getTenantPrisma(ctx).proposal.count({ where: { createdById: null } })) > 0;
+}
+
+/**
+ * Banco com o seed de uma sprint anterior: aplica só as etapas que faltam em cada corretora de
+ * demonstração, sem mexer no que já existe. Devolve quantas corretoras foram completadas.
+ */
+async function seedMissingStages(): Promise<number> {
+  let completed = 0;
+  for (const [index, demo] of BROKERAGES.entries()) {
+    // PLATFORM-SCOPE: seed — localiza a corretora de demonstração pelo CNPJ fixo
+    const brokerage = await basePrisma.brokerage.findUnique({
+      where: { cnpj: cnpjFrom(demo.cnpjBase) },
+      select: { id: true },
+    });
+    if (!brokerage) continue;
+    const ctx = systemContext(brokerage.id, 'seed');
+    if (await hasSeededProposals(ctx)) continue;
+    const result = await seedProposalStage(ctx, index);
+    log.info({ brokerage: demo.name, ...result }, 'propostas e apólices de demonstração criadas');
+    completed += 1;
+  }
+  return completed;
+}
+
 // ---------- Execução ----------
 
 async function main() {
@@ -585,7 +622,13 @@ async function main() {
   // PLATFORM-SCOPE: seed — idempotência pela corretora "Alfa Corretora" (CNPJ fixo)
   const alfaCnpj = cnpjFrom(BROKERAGES[0]!.cnpjBase);
   if (await basePrisma.brokerage.findUnique({ where: { cnpj: alfaCnpj }, select: { id: true } })) {
-    log.info('seed já aplicado (Alfa Corretora existe); nada foi alterado');
+    // Seed de uma sprint anterior: completa só as etapas novas (idempotente).
+    const completed = await seedMissingStages();
+    log.info(
+      completed > 0
+        ? `seed completado com as etapas novas em ${completed} corretora(s)`
+        : 'seed já aplicado (Alfa Corretora existe); nada foi alterado',
+    );
     return;
   }
 
@@ -595,13 +638,14 @@ async function main() {
   const createdSuperadmin = await ensureSuperadmin(passwordHash);
 
   const summary: string[] = [];
-  for (const demo of BROKERAGES) {
+  for (const [index, demo] of BROKERAGES.entries()) {
     const { brokerageId, users } = await createBrokerage(demo, passwordHash);
     const ctx = systemContext(brokerageId, 'seed');
     await seedInsurers(ctx);
     const producerIds = await seedPartners(ctx, users);
     const clientList = await seedClients(ctx, producerIds);
     await seedCoveredItems(ctx, clientList);
+    await seedProposalStage(ctx, index);
     log.info({ brokerage: demo.name }, 'corretora de demonstração criada');
     summary.push(
       `${demo.name}: ${USER_SLOTS.map(({ slot }) => emailOf(demo.key, slot)).join(', ')}`,

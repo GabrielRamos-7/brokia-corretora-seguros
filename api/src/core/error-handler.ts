@@ -62,9 +62,11 @@ export function toAppError(error: unknown): AppError | null {
     const code = fastifyError.code ?? '';
     if (status === 404) return new NotFoundError();
     if (status === 413) {
-      return code.startsWith('FST_REQ_FILE') || code.startsWith('FST_FILES')
-        ? new PayloadTooLargeError()
-        : new PayloadTooLargeError('The data sent exceeds the allowed limit.');
+      if (code === 'FST_REQ_FILE_TOO_LARGE') return new PayloadTooLargeError();
+      if (code === 'FST_FILES_LIMIT') {
+        return new PayloadTooLargeError('Send only one file per request.');
+      }
+      return new PayloadTooLargeError('The data sent exceeds the allowed limit.');
     }
     if (status === 415) {
       return code === 'FST_ERR_CTP_INVALID_MEDIA_TYPE'
