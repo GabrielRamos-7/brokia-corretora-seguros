@@ -160,6 +160,7 @@ export async function registerSwagger(app: FastifyInstance): Promise<void> {
           description: 'Brokerage commissions: generation, reversals and settlement',
         },
         { name: 'Commission splits', description: 'Payouts to agents and producers' },
+        { name: 'CRM', description: 'Sales pipeline: stages, deals (Kanban) and activities' },
       ],
     },
     transform: (input) => {

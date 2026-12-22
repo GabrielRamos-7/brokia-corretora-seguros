@@ -32,6 +32,7 @@ import type { RequestContext } from '../shared/context/request-context.js';
 import { basePrisma } from '../shared/db/base-prisma.js';
 import { getTenantPrisma } from '../shared/db/tenant-prisma.js';
 import { seedCommissions } from './seed-commissions.js';
+import { seedCrm } from './seed-crm.js';
 import { seedPostSale } from './seed-post-sale.js';
 import { seedProposalsAndPolicies } from './seed-proposals.js';
 
@@ -612,6 +613,18 @@ async function hasSeededCommissions(ctx: RequestContext): Promise<boolean> {
   return (await getTenantPrisma(ctx).commission.count({ where: { status: 'SETTLED' } })) > 0;
 }
 
+// ---------- CRM (Sprint 15) ----------
+
+async function seedCrmStage(ctx: RequestContext, index: number) {
+  faker.seed(SEED + 1500 + index);
+  return seedCrm(ctx, faker);
+}
+
+/** A etapa já rodou? Antes dela a corretora de demonstração não tem negociações. */
+async function hasSeededCrm(ctx: RequestContext): Promise<boolean> {
+  return (await getTenantPrisma(ctx).deal.count()) > 0;
+}
+
 /**
  * Banco com o seed de uma sprint anterior: aplica só as etapas que faltam em cada corretora de
  * demonstração, sem mexer no que já existe. Devolve quantas corretoras foram completadas.
@@ -640,6 +653,11 @@ async function seedMissingStages(): Promise<number> {
     if (!(await hasSeededCommissions(ctx))) {
       const result = await seedCommissionStage(ctx, index);
       log.info({ brokerage: demo.name, ...result }, 'comissões e repasses criados');
+      changed = true;
+    }
+    if (!(await hasSeededCrm(ctx))) {
+      const result = await seedCrmStage(ctx, index);
+      log.info({ brokerage: demo.name, ...result }, 'negociações e atividades do CRM criadas');
       changed = true;
     }
     if (changed) completed += 1;
@@ -687,6 +705,7 @@ async function main() {
     await seedProposalStage(ctx, index);
     await seedPostSaleStage(ctx, index);
     await seedCommissionStage(ctx, index);
+    await seedCrmStage(ctx, index);
     log.info({ brokerage: demo.name }, 'corretora de demonstração criada');
     summary.push(
       `${demo.name}: ${USER_SLOTS.map(({ slot }) => emailOf(demo.key, slot)).join(', ')}`,

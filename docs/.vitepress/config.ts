@@ -32,6 +32,7 @@ const config = withMermaid(
             { text: 'Propostas, apólices e anexos', link: '/domain/proposals-policies' },
             { text: 'Pós-venda: endossos, sinistros e renovações', link: '/domain/post-sale' },
             { text: 'Comissões e repasses', link: '/domain/commissions' },
+            { text: 'CRM', link: '/domain/crm' },
           ],
         },
         {
@@ -61,6 +62,7 @@ const config = withMermaid(
             { text: 'Sprint 12 — Endossos, sinistros e renovações (telas)', link: '/sprints/12' },
             { text: 'Sprint 13 — Comissões e repasses', link: '/sprints/13' },
             { text: 'Sprint 14 — Comissões e repasses (telas)', link: '/sprints/14' },
+            { text: 'Sprint 15 — CRM', link: '/sprints/15' },
           ],
         },
       ],

@@ -23,4 +23,5 @@ export * from './contracts/claims.js';
 export * from './contracts/renewals.js';
 export * from './contracts/commissions.js';
 export * from './contracts/commission-splits.js';
+export * from './contracts/crm.js';
 export * from './covered-item-details.js';

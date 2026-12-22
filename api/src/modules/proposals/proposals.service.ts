@@ -209,7 +209,7 @@ async function loadPartner(
  * Sem `current` (criação), `producerId` ausente usa o produtor responsável pelo cliente.
  * Parceiro mantido como está não é revalidado (pode ter sido inativado depois).
  */
-async function resolveParties(
+export async function resolveParties(
   db: TenantClient,
   ctx: RequestContext,
   requested: { producerId?: string | null; agentId?: string | null },
