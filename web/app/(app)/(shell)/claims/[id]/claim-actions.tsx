@@ -33,7 +33,7 @@ import { useResourceMutation } from '@/hooks/use-resource';
 import { api } from '@/lib/api-client';
 import { ApiError, errorMessage } from '@/lib/api-error';
 import { translateKnownMessage } from '@/lib/api-messages';
-import { handleFormError } from '@/lib/form-errors';
+import { handleFormError, type FieldErrorRule } from '@/lib/form-errors';
 import { blankToUndefined, formResolver } from '@/lib/form-resolver';
 import { formatDateOnly, formatMoney, todayDateOnly } from '@/lib/format';
 import { RESOURCES } from '@/lib/query-client';
@@ -310,11 +310,23 @@ function TransitionDialog({
 }
 
 interface EditValues {
+  occurrenceDate: string;
+  reportedDate: string;
   description: string;
   location: string;
   claimedAmount: string;
   insurerClaimNumber: string;
 }
+
+// Validações das datas (as mesmas da abertura): a mensagem da API aponta o campo.
+const DATE_RULES: FieldErrorRule[] = [
+  {
+    status: 422,
+    match: /vigência|coberto na data|cancelamento|data do pagamento/i,
+    field: 'occurrenceDate',
+  },
+  { status: 422, match: /ocorrência\/comunicação/i, field: 'reportedDate' },
+];
 
 function EditClaimDialog({ claim, onClose }: { claim: ClaimResponse; onClose: () => void }) {
   const formId = useId();
@@ -330,6 +342,8 @@ function EditClaimDialog({ claim, onClose }: { claim: ClaimResponse; onClose: ()
       claimedAmount: values.claimedAmount || null,
     })),
     defaultValues: {
+      occurrenceDate: claim.occurrenceDate,
+      reportedDate: claim.reportedDate,
       description: claim.description,
       location: claim.location ?? '',
       claimedAmount: claim.claimedAmount ?? '',
@@ -346,12 +360,19 @@ function EditClaimDialog({ claim, onClose }: { claim: ClaimResponse; onClose: ()
         onClose();
       },
       onError: (error) =>
-        handleFormError(error, setError, [
-          'description',
-          'location',
-          'claimedAmount',
-          'insurerClaimNumber',
-        ]),
+        handleFormError(
+          error,
+          setError,
+          [
+            'occurrenceDate',
+            'reportedDate',
+            'description',
+            'location',
+            'claimedAmount',
+            'insurerClaimNumber',
+          ],
+          DATE_RULES,
+        ),
     },
   );
 
@@ -387,6 +408,16 @@ function EditClaimDialog({ claim, onClose }: { claim: ClaimResponse; onClose: ()
         onSubmit={handleSubmit((body) => mutation.mutate(body))}
         className="grid gap-5 sm:grid-cols-2"
       >
+        <Field label="Data da ocorrência" error={errors.occurrenceDate?.message}>
+          <DateInput {...register('occurrenceDate')} />
+        </Field>
+        <Field
+          label="Comunicado em"
+          hint="Entre a ocorrência e hoje."
+          error={errors.reportedDate?.message}
+        >
+          <DateInput {...register('reportedDate')} />
+        </Field>
         <Field
           label="Nº do sinistro na seguradora"
           optional

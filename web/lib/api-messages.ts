@@ -320,6 +320,8 @@ const MESSAGES: Record<string, string> = {
   'Endorsement number already registered for this policy.':
     'Número de endosso já registrado para esta apólice.',
   'Finished claims cannot be changed.': 'Sinistros encerrados não podem ser alterados.',
+  'The occurrence date cannot be after the payment date.':
+    'A data da ocorrência não pode ser posterior à data do pagamento.',
   'Invalid occurrence/report dates.': 'Datas de ocorrência/comunicação inválidas.',
   'List at least one changed field.': 'Informe ao menos um campo alterado.',
   'Only active or expired policies can be renewed.':

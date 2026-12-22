@@ -171,6 +171,42 @@ export async function getById(ctx: RequestContext, id: string): Promise<ClaimRes
   return toResponse(db, await loadOrFail(db, ctx, id));
 }
 
+/**
+ * Validações das datas do sinistro (PRD, seção 8.10, itens 3 a 6), na abertura e na edição:
+ * ocorrência dentro da vigência (vale também para EXPIRED e RENEWED), item coberto na data,
+ * apólice cancelada só com ocorrência anterior ao cancelamento, e ocorrência ≤ comunicação ≤ hoje.
+ */
+function assertClaimDates(
+  policy: NonNullable<Awaited<ReturnType<typeof repo.findPolicyForClaim>>>,
+  item: NonNullable<Awaited<ReturnType<typeof repo.findPolicyItem>>>,
+  occurrence: string,
+  reported: string,
+): void {
+  if (
+    occurrence < formatDateOnly(policy.startDate) ||
+    occurrence > formatDateOnly(policy.endDate)
+  ) {
+    throw new ValidationError('The occurrence date is outside the policy term.');
+  }
+  if (
+    occurrence < formatDateOnly(item.includedAt) ||
+    (item.excludedAt && occurrence >= formatDateOnly(item.excludedAt))
+  ) {
+    throw new ValidationError('The item was not covered on the occurrence date.');
+  }
+  if (
+    policy.status === 'CANCELLED' &&
+    policy.cancellationDate &&
+    occurrence >= formatDateOnly(policy.cancellationDate)
+  ) {
+    throw new ValidationError('The occurrence is after the policy cancellation.');
+  }
+  const today = todayInSaoPaulo();
+  if (occurrence > today || reported < occurrence || reported > today) {
+    throw new ValidationError('Invalid occurrence/report dates.');
+  }
+}
+
 // ---------- Abertura (PRD, seção 8.10: 7 validações) ----------
 
 export async function create(ctx: RequestContext, input: ClaimCreateBody): Promise<ClaimResponse> {
@@ -186,38 +222,10 @@ export async function create(ctx: RequestContext, input: ClaimCreateBody): Promi
       throw new ValidationError('The informed item does not belong to this policy.');
     }
 
-    // 3. Ocorrência dentro da vigência (7: vale também para EXPIRED e RENEWED).
+    // 3 a 6. Datas: vigência, item coberto, cancelamento e ocorrência/comunicação até hoje.
     const occurrence = input.occurrenceDate;
-    if (
-      occurrence < formatDateOnly(policy.startDate) ||
-      occurrence > formatDateOnly(policy.endDate)
-    ) {
-      throw new ValidationError('The occurrence date is outside the policy term.');
-    }
-
-    // 4. Item coberto na data: incluído até a ocorrência e, se excluído, excluído depois dela.
-    if (
-      occurrence < formatDateOnly(item.includedAt) ||
-      (item.excludedAt && occurrence >= formatDateOnly(item.excludedAt))
-    ) {
-      throw new ValidationError('The item was not covered on the occurrence date.');
-    }
-
-    // 5. Apólice cancelada: ocorrência anterior ao cancelamento.
-    if (
-      policy.status === 'CANCELLED' &&
-      policy.cancellationDate &&
-      occurrence >= formatDateOnly(policy.cancellationDate)
-    ) {
-      throw new ValidationError('The occurrence is after the policy cancellation.');
-    }
-
-    // 6. Ocorrência até hoje e comunicação entre a ocorrência e hoje.
-    const today = todayInSaoPaulo();
-    const reported = input.reportedDate ?? today;
-    if (occurrence > today || reported < occurrence || reported > today) {
-      throw new ValidationError('Invalid occurrence/report dates.');
-    }
+    const reported = input.reportedDate ?? todayInSaoPaulo();
+    assertClaimDates(policy, item, occurrence, reported);
 
     const number = await nextSequenceNumber(tx, ctx.brokerageId, 'SIN');
     const created = await repo.createClaim(tx, {
@@ -265,7 +273,24 @@ export async function update(
     const before = await loadOrFail(tx, ctx, id);
     if (CLAIM_FINAL_STATUSES.includes(before.status)) throw new ConflictError(FINISHED);
 
+    // Datas: o conjunto final (o que veio + o que já estava) passa pelas validações da abertura.
+    const datesChanged = input.occurrenceDate !== undefined || input.reportedDate !== undefined;
+    if (datesChanged) {
+      const occurrence = input.occurrenceDate ?? formatDateOnly(before.occurrenceDate);
+      const reported = input.reportedDate ?? formatDateOnly(before.reportedDate);
+      const policy = await repo.findPolicyForClaim(tx, before.policyId, { kind: 'all' });
+      const item = await repo.findPolicyItem(tx, before.policyItem.id);
+      if (!policy || !item) throw new NotFoundError('Policy not found.');
+      assertClaimDates(policy, item, occurrence, reported);
+      // O pagamento já registrado não pode ficar antes da nova ocorrência.
+      if (before.paidDate && formatDateOnly(before.paidDate) < occurrence) {
+        throw new ValidationError('The occurrence date cannot be after the payment date.');
+      }
+    }
+
     const ok = await repo.updateClaimIfStatus(tx, id, before.status, {
+      occurrenceDate: input.occurrenceDate ? parseDateOnly(input.occurrenceDate) : undefined,
+      reportedDate: input.reportedDate ? parseDateOnly(input.reportedDate) : undefined,
       description: input.description,
       location: input.location,
       claimedAmount:

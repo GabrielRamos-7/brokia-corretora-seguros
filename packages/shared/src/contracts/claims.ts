@@ -72,8 +72,14 @@ export const claimCreateBodySchema = z
   .strict();
 export type ClaimCreateBody = z.infer<typeof claimCreateBodySchema>;
 
+/** Edição de sinistro em andamento. As datas passam pelas mesmas validações da abertura. */
 export const claimUpdateBodySchema = z
-  .object({ ...editableFields, description: editableFields.description.optional() })
+  .object({
+    ...editableFields,
+    description: editableFields.description.optional(),
+    occurrenceDate: dateOnlySchema.optional(),
+    reportedDate: dateOnlySchema.optional(),
+  })
   .strict()
   .refine(hasSomeField, { message: 'Provide at least one field to change.' });
 export type ClaimUpdateBody = z.infer<typeof claimUpdateBodySchema>;
