@@ -37,6 +37,7 @@ import { attachmentsRoutes } from '../modules/attachments/attachments.routes.js'
 import { endorsementsRoutes } from '../modules/endorsements/endorsements.routes.js';
 import { claimsRoutes } from '../modules/claims/claims.routes.js';
 import { renewalsRoutes } from '../modules/renewals/renewals.routes.js';
+import { commissionsRoutes } from '../modules/commissions/commissions.routes.js';
 import { closeAllSseStreams } from '../shared/http/sse.js';
 import { notificationsHub } from '../shared/notifications/notifications.hub.js';
 import { basePrisma } from '../shared/db/base-prisma.js';
@@ -101,6 +102,7 @@ export async function buildApp(): Promise<FastifyInstance> {
       await v1.register(endorsementsRoutes);
       await v1.register(claimsRoutes);
       await v1.register(renewalsRoutes);
+      await v1.register(commissionsRoutes);
     },
     { prefix: '/api/v1' },
   );

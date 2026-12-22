@@ -155,6 +155,11 @@ export async function registerSwagger(app: FastifyInstance): Promise<void> {
         { name: 'Endorsements', description: 'Policy changes requested to the insurer' },
         { name: 'Claims', description: 'Claims of a covered item, with status history' },
         { name: 'Renewals', description: 'Renewal of expiring policies' },
+        {
+          name: 'Commissions',
+          description: 'Brokerage commissions: generation, reversals and settlement',
+        },
+        { name: 'Commission splits', description: 'Payouts to agents and producers' },
       ],
     },
     transform: (input) => {

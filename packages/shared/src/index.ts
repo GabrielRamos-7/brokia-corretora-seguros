@@ -21,4 +21,6 @@ export * from './contracts/attachments.js';
 export * from './contracts/endorsements.js';
 export * from './contracts/claims.js';
 export * from './contracts/renewals.js';
+export * from './contracts/commissions.js';
+export * from './contracts/commission-splits.js';
 export * from './covered-item-details.js';

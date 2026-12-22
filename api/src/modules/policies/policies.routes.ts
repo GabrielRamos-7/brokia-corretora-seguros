@@ -101,7 +101,7 @@ export const policiesRoutes: FastifyPluginAsyncZod = async (app) => {
         tags: [TAG],
         summary: 'Cancel a policy',
         description:
-          'Owner, admin and manager. Only ACTIVE (409). `cancellationDate` within the term and `refundNetPremium` up to the net premium of the paid installments (422). Cancels pending/overdue installments, draft/requested endorsements, the open renewal and its draft proposal.',
+          'Owner, admin and manager. Only ACTIVE (409). `cancellationDate` within the term and `refundNetPremium` up to the net premium of the paid installments (422). Cancels pending/overdue installments, draft/requested endorsements, the open renewal and its draft proposal. A refund > 0 generates a REVERSAL commission (−round2(refund × frozen rate)) with negative payouts, competence = cancellation date.',
         params: idParamsSchema,
         body: policyCancelBodySchema,
         response: { 200: policyResponseSchema, ...errorResponses(409, 422) },
@@ -131,7 +131,7 @@ export const policiesRoutes: FastifyPluginAsyncZod = async (app) => {
         tags: [TAG],
         summary: 'Register an installment payment',
         description:
-          'Owner, admin, manager and staff. Only PENDING or OVERDUE installments of a policy that is not cancelled (409); `paidAt` cannot be in the future (422).',
+          'Owner, admin, manager and staff. Only PENDING or OVERDUE installments of a policy that is not cancelled (409); `paidAt` cannot be in the future (422). In the same transaction creates the REGULAR commission (round2(net amount × frozen rate)) and its agent/producer payouts; the response carries `commissionId`. Paying twice → 409, never a second commission.',
         params: installmentParamsSchema,
         body: installmentPayBodySchema,
         response: { 200: installmentResponseSchema, ...errorResponses(409, 422) },

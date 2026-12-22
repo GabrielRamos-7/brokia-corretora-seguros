@@ -410,25 +410,6 @@ export async function updateInstallmentIfStatus(
   return count === 1;
 }
 
-/** Comissão regular PENDING da parcela → CANCELLED e os repasses → REVERSED. */
-export async function cancelPendingCommission(
-  db: TenantClient,
-  commissionId: string,
-  reason: string,
-) {
-  const now = new Date();
-  const { count } = await db.commission.updateMany({
-    where: { id: commissionId, status: 'PENDING' },
-    data: { status: 'CANCELLED', cancelledAt: now, cancelReason: reason },
-  });
-  if (count === 0) return false;
-  await db.commissionSplit.updateMany({
-    where: { commissionId, status: { not: 'REVERSED' } },
-    data: { status: 'REVERSED', reversedAt: now, reversalReason: reason },
-  });
-  return true;
-}
-
 /**
  * Job diário: `PENDING` com vencimento passado → `OVERDUE`. Parcelas de apólice cancelada já
  * estão `CANCELLED`, então não entram.

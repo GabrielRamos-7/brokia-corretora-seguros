@@ -31,6 +31,7 @@ import { createCredentialUser, hashUserPassword } from '../shared/auth/credentia
 import type { RequestContext } from '../shared/context/request-context.js';
 import { basePrisma } from '../shared/db/base-prisma.js';
 import { getTenantPrisma } from '../shared/db/tenant-prisma.js';
+import { seedCommissions } from './seed-commissions.js';
 import { seedPostSale } from './seed-post-sale.js';
 import { seedProposalsAndPolicies } from './seed-proposals.js';
 
@@ -599,6 +600,18 @@ async function hasSeededPostSale(ctx: RequestContext): Promise<boolean> {
   return (await getTenantPrisma(ctx).claim.count({ where: { createdById: null } })) > 0;
 }
 
+// ---------- Comissões e repasses (Sprint 13) ----------
+
+async function seedCommissionStage(ctx: RequestContext, index: number) {
+  faker.seed(SEED + 1300 + index);
+  return seedCommissions(ctx, faker);
+}
+
+/** A etapa já rodou? Ela liquida comissões; antes dela nenhuma comissão está liquidada. */
+async function hasSeededCommissions(ctx: RequestContext): Promise<boolean> {
+  return (await getTenantPrisma(ctx).commission.count({ where: { status: 'SETTLED' } })) > 0;
+}
+
 /**
  * Banco com o seed de uma sprint anterior: aplica só as etapas que faltam em cada corretora de
  * demonstração, sem mexer no que já existe. Devolve quantas corretoras foram completadas.
@@ -622,6 +635,11 @@ async function seedMissingStages(): Promise<number> {
     if (!(await hasSeededPostSale(ctx))) {
       const result = await seedPostSaleStage(ctx, index);
       log.info({ brokerage: demo.name, ...result }, 'renovações, endossos e sinistros criados');
+      changed = true;
+    }
+    if (!(await hasSeededCommissions(ctx))) {
+      const result = await seedCommissionStage(ctx, index);
+      log.info({ brokerage: demo.name, ...result }, 'comissões e repasses criados');
       changed = true;
     }
     if (changed) completed += 1;
@@ -668,6 +686,7 @@ async function main() {
     await seedCoveredItems(ctx, clientList);
     await seedProposalStage(ctx, index);
     await seedPostSaleStage(ctx, index);
+    await seedCommissionStage(ctx, index);
     log.info({ brokerage: demo.name }, 'corretora de demonstração criada');
     summary.push(
       `${demo.name}: ${USER_SLOTS.map(({ slot }) => emailOf(demo.key, slot)).join(', ')}`,

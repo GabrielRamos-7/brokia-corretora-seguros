@@ -30,6 +30,8 @@ import {
   type Sort,
 } from '../../shared/http/pagination.js';
 import { D, toApi } from '../../shared/money/money.js';
+import { sharesWithinLimit } from '../commissions/commission-calc.js';
+import * as commissions from '../commissions/commissions.service.js';
 import { planInstallments } from '../proposals/pricing.js';
 import * as proposalsRepo from '../proposals/proposals.repository.js';
 import * as repo from './policies.repository.js';
@@ -195,7 +197,8 @@ export async function createFromProposal(
         if (proposal.items.length === 0) {
           throw new ValidationError('The proposal has no items to copy to the policy.');
         }
-        if (new D(proposal.agentSharePercent).plus(proposal.producerSharePercent).gt(100)) {
+        // C4: agente + produtor ≤ 100% (também nos cadastros, na proposta e por CHECK no banco).
+        if (!sharesWithinLimit(proposal.agentSharePercent, proposal.producerSharePercent)) {
           throw new ValidationError('The agent and producer shares add up to more than 100%.');
         }
 
@@ -364,7 +367,12 @@ export async function cancel(
         await repo.cancelDraftProposal(tx, renewal.proposal.id, input.reason);
       }
     }
-    // Comissão de estorno (refundNetPremium > 0, sourceKey cancellation:<id>): Sprint 13.
+    // C6: estorno da comissão sobre a restituição (refundNetPremium > 0).
+    const reversalId = await commissions.generateCancellationReversal(tx, ctx, {
+      policyId: id,
+      refundNetPremium: input.refundNetPremium,
+      cancellationDate: input.cancellationDate,
+    });
 
     const after = await reload(tx, id);
     await audit.record(tx, ctx, {
@@ -380,6 +388,7 @@ export async function cancel(
         cancelledInstallments: installments.count,
         cancelledEndorsements: endorsements.count,
         cancelledRenewalId: renewal?.id ?? null,
+        reversalCommissionId: reversalId,
       },
     });
     return toResponse(tx, after);

@@ -1,5 +1,5 @@
 // Parcelas da apólice (PRD, seção 8.8.4): listagem, pagamento e desfazer pagamento. A comissão
-// REGULAR nasce na mesma transação do pagamento a partir da Sprint 13. Sem Fastify.
+// REGULAR e os repasses nascem na mesma transação do pagamento (seção 8.12, C1). Sem Fastify.
 import type {
   InstallmentPayBody,
   InstallmentResponse,
@@ -28,12 +28,11 @@ import {
   type NewNotification,
 } from '../notifications/notifications.service.js';
 import { managerUserIds, memberUserIds, partnerUserIds } from '../notifications/recipients.js';
+import * as commissions from '../commissions/commissions.service.js';
 import * as repo from './policies.repository.js';
 
 const INSTALLMENT_NOT_FOUND = 'Installment not found.';
 const RACE = 'The installment was changed by another request; reload it and try again.';
-const SETTLED =
-  'The commission of this installment has already been settled; register a refund endorsement or cancel the policy.';
 
 function toResponse(row: repo.InstallmentRow): InstallmentResponse {
   return {
@@ -97,7 +96,14 @@ export async function pay(
       paidById: ctx.userId,
     });
     if (!ok) throw new ConflictError(RACE);
-    // Comissão REGULAR e repasses na mesma transação (PRD, seção 8.12, C1): Sprint 13.
+    // Comissão REGULAR e repasses na mesma transação (PRD, seção 8.12, C1). O pagamento condicional
+    // acima já impede pagar duas vezes; o `sourceKey` garante a idempotência da comissão (C12).
+    const commission = await commissions.generateForInstallment(tx, ctx, {
+      id: installmentId,
+      policyId,
+      netAmount: before.netAmount,
+      paidAt: input.paidAt,
+    });
 
     const after = await loadInstallment(tx, policyId, installmentId);
     await audit.record(tx, ctx, {
@@ -105,7 +111,13 @@ export async function pay(
       entityType: 'policy_installment',
       entityId: installmentId,
       before: { status: before.status, paidAt: null },
-      after: { status: after.status, paidAt: input.paidAt, policyId, label: after.label },
+      after: {
+        status: after.status,
+        paidAt: input.paidAt,
+        policyId,
+        label: after.label,
+        commissionId: commission.id,
+      },
     });
     return toResponse(after);
   });
@@ -127,12 +139,14 @@ export async function revertPayment(
     if (before.status !== 'PAID')
       throw new ConflictError('Only paid installments can be reverted.');
 
-    // Só com a comissão da parcela ainda PENDING: comissão → CANCELLED, repasses → REVERSED.
-    const commission = before.commissions[0];
-    if (commission?.status === 'SETTLED') throw new ConflictError(SETTLED);
-    if (commission && !(await repo.cancelPendingCommission(tx, commission.id, input.reason))) {
-      throw new ConflictError(SETTLED);
-    }
+    // C8: só com a comissão da parcela ainda PENDING (comissão → CANCELLED, repasses → REVERSED);
+    // liquidada → 409.
+    const commissionId = await commissions.cancelForInstallment(
+      tx,
+      ctx,
+      installmentId,
+      input.reason,
+    );
 
     const dueDate = formatDateOnly(before.dueDate);
     const status = dueDate >= todayInSaoPaulo() ? 'PENDING' : 'OVERDUE';
@@ -151,7 +165,7 @@ export async function revertPayment(
       before: {
         status: before.status,
         paidAt: before.paidAt,
-        commissionId: commission?.id ?? null,
+        commissionId,
       },
       after: { status: after.status, paidAt: null, reason: input.reason, policyId },
     });

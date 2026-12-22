@@ -1,6 +1,6 @@
 // Endossos (PRD, seção 8.9): criação, edição em rascunho, validação de `changes` por tipo, status e
-// emissão (efeitos na apólice em uma transação). A comissão de estorno da restituição entra na
-// Sprint 13. Sem Fastify.
+// emissão (efeitos na apólice em uma transação, com a comissão de estorno da restituição, seção
+// 8.12, C7). Sem Fastify.
 import {
   ENDORSEMENT_CHANGES_SCHEMAS,
   type CoverageSelection,
@@ -39,6 +39,7 @@ import {
   buildCoverage,
   buildCoverages,
 } from '../proposals/coverage-selection.js';
+import * as commissions from '../commissions/commissions.service.js';
 import { planInstallments } from '../proposals/pricing.js';
 import { findLineCoverages } from '../proposals/proposals.repository.js';
 import * as repo from './endorsements.repository.js';
@@ -604,7 +605,13 @@ export async function issue(
         const validated = await validate(tx, policy, draft);
         await applyEffect(tx, before, validated.effect, parseDateOnly(draft.effectiveDate));
         const installments = await createInstallments(tx, before, draft.premiumDelta, validated);
-        // premiumDelta < 0: comissão de estorno (sourceKey endorsement:<id>) na Sprint 13.
+        // C7: premiumDelta < 0 gera a comissão de estorno (sourceKey endorsement:<id>).
+        const reversalId = await commissions.generateEndorsementReversal(tx, ctx, {
+          policyId: before.policyId,
+          endorsementId: id,
+          premiumDelta: draft.premiumDelta,
+          issueDate: input.issueDate,
+        });
 
         const ok = await repo.updateEndorsementIfStatus(tx, id, ['DRAFT', 'REQUESTED'], {
           status: 'ISSUED',
@@ -630,6 +637,7 @@ export async function issue(
             totalDelta: toApi(after.totalDelta),
             installmentsCreated: installments,
             effect: validated.effect.kind,
+            reversalCommissionId: reversalId,
           },
         });
         return toResponse(after);
