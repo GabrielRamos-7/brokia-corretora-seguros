@@ -2,6 +2,7 @@
 
 // Sino de notificações (PRD, seção 12.5): contador de não lidas, lista suspensa com as mais
 // recentes e o stream SSE (com toast em REPORT_READY e AI_SUMMARY_COMPLETED).
+import { useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
@@ -23,6 +24,7 @@ import {
   useUnreadCount,
 } from '@/hooks/use-notifications';
 import { useNotificationsStream } from '@/hooks/use-notifications-stream';
+import { RESOURCES } from '@/lib/query-client';
 import { NotificationItem } from './notification-item';
 
 function BellPanel({ close }: { close: () => void }) {
@@ -113,9 +115,23 @@ export function NotificationBell({ brokerageId }: { brokerageId: string }) {
   const unread = useUnreadCount();
   const [ringing, setRinging] = useState(false);
 
+  const queryClient = useQueryClient();
+
   useNotificationsStream(brokerageId, (notification) => {
     setRinging(true);
     setTimeout(() => setRinging(false), 1200);
+    // Exportação terminou (pronta ou falhou): a lista "Minhas exportações" muda de status.
+    if (notification.type === 'REPORT_READY' || notification.type === 'REPORT_FAILED') {
+      void queryClient.invalidateQueries({ queryKey: [RESOURCES.reportExports] });
+    }
+    if (notification.type === 'REPORT_FAILED') {
+      const href = notificationHref(notification);
+      toast.error({
+        title: notification.title,
+        description: notification.body,
+        action: href ? { label: notificationLinkLabel(notification.type), href } : undefined,
+      });
+    }
     if (TOAST_TYPES.has(notification.type)) {
       const href = notificationHref(notification);
       toast.success({

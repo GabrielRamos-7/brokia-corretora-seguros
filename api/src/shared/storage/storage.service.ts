@@ -7,7 +7,7 @@
 // - O `storageKey` (`<brokerageId>/<AAAA>/<MM>/<uuid>`) NUNCA sai na API.
 import { createHash, randomUUID } from 'node:crypto';
 import { createReadStream, createWriteStream, type ReadStream } from 'node:fs';
-import { mkdir, rename, rm, stat } from 'node:fs/promises';
+import { mkdir, readdir, rename, rm, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { Transform, type Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
@@ -129,4 +129,76 @@ export async function openAttachment(storageKey: string): Promise<ReadStream | n
 /** Apaga o arquivo físico do anexo (arquivo ausente é ignorado). */
 export async function removeAttachment(storageKey: string): Promise<void> {
   await rm(attachmentPath(storageKey), { force: true });
+}
+
+// ---------- Exportações de relatórios (PRD, seção 8.16) ----------
+// `STORAGE_DIR/reports/<brokerageId>/<uuid>`, sem extensão; o `storageKey` (`<brokerageId>/<uuid>`)
+// nunca sai na API. O arquivo é gerado num temporário e movido com `rename` atômico.
+
+export const REPORTS_DIR = path.join(ROOT, 'reports');
+const REPORT_KEY = new RegExp(`^${UUID}/${UUID}$`);
+
+function reportPath(storageKey: string): string {
+  if (!REPORT_KEY.test(storageKey)) throw new Error('Invalid report storage key.');
+  return path.join(REPORTS_DIR, ...storageKey.split('/'));
+}
+
+/** Caminho de um temporário novo para gerar uma exportação. */
+export async function newReportTempPath(): Promise<string> {
+  await mkdir(TEMP_DIR, { recursive: true });
+  return path.join(TEMP_DIR, randomUUID());
+}
+
+/** Move o temporário para o local definitivo; devolve `storageKey` e tamanho. */
+export async function commitReport(
+  tempPath: string,
+  brokerageId: string,
+): Promise<{ storageKey: string; sizeBytes: number }> {
+  const storageKey = `${brokerageId}/${randomUUID()}`;
+  const target = reportPath(storageKey);
+  await mkdir(path.dirname(target), { recursive: true });
+  await rename(tempPath, target);
+  const info = await stat(target);
+  return { storageKey, sizeBytes: info.size };
+}
+
+/** Stream do arquivo da exportação; `null` se ele não existe mais. */
+export async function openReport(storageKey: string): Promise<ReadStream | null> {
+  const target = reportPath(storageKey);
+  try {
+    const info = await stat(target);
+    if (!info.isFile()) return null;
+  } catch {
+    return null;
+  }
+  return createReadStream(target);
+}
+
+/** Apaga o arquivo da exportação (ausente é ignorado). */
+export async function removeReport(storageKey: string): Promise<void> {
+  await rm(reportPath(storageKey), { force: true });
+}
+
+/** Apaga temporários (uploads e exportações interrompidos) mais velhos que `maxAgeMs`. */
+export async function removeStaleTempFiles(maxAgeMs: number, now = Date.now()): Promise<number> {
+  let names: string[];
+  try {
+    names = await readdir(TEMP_DIR);
+  } catch {
+    return 0; // pasta ainda não existe
+  }
+  let removed = 0;
+  for (const name of names) {
+    const target = path.join(TEMP_DIR, name);
+    try {
+      const info = await stat(target);
+      if (info.isFile() && now - info.mtimeMs > maxAgeMs) {
+        await rm(target, { force: true });
+        removed += 1;
+      }
+    } catch {
+      // removido por outro processo entre o readdir e o stat
+    }
+  }
+  return removed;
 }

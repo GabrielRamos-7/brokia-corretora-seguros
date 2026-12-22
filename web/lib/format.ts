@@ -161,3 +161,53 @@ export function initials(name: string): string {
 export function firstName(name: string): string {
   return name.trim().split(/\s+/)[0] ?? name;
 }
+
+const intFmt = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 0 });
+const compactFmt = new Intl.NumberFormat('pt-BR', {
+  notation: 'compact',
+  maximumFractionDigits: 1,
+});
+const monthShortFmt = new Intl.DateTimeFormat('pt-BR', {
+  month: 'short',
+  year: '2-digit',
+  timeZone: 'UTC',
+});
+const monthLongFmt = new Intl.DateTimeFormat('pt-BR', {
+  month: 'long',
+  year: 'numeric',
+  timeZone: 'UTC',
+});
+
+/** 1.234 */
+export function formatInt(value: string | number | null | undefined): string {
+  if (value === null || value === undefined || value === '') return '';
+  return intFmt.format(Number(value));
+}
+
+/** Eixos de gráfico: "R$ 1,2 mil", "R$ 3,4 mi". */
+export function formatCompactMoney(value: string | number | null | undefined): string {
+  if (value === null || value === undefined || value === '') return '';
+  const n = Number(value);
+  return `${n < 0 ? '−' : ''}R$ ${compactFmt.format(Math.abs(n))}`;
+}
+
+function monthDate(value: string): Date | null {
+  const [y, m] = value.split('-').map(Number);
+  return y && m ? new Date(Date.UTC(y, m - 1, 1)) : null;
+}
+
+/** Mês `AAAA-MM` curto para eixos: "mar. de 26" → "mar/26". */
+export function formatMonthShort(value: string): string {
+  const date = monthDate(value);
+  if (!date) return value;
+  const parts = monthShortFmt.formatToParts(date);
+  const month = parts.find((p) => p.type === 'month')?.value.replace('.', '') ?? '';
+  const year = parts.find((p) => p.type === 'year')?.value ?? '';
+  return `${month}/${year}`;
+}
+
+/** Mês `AAAA-MM` por extenso: "março de 2026". */
+export function formatMonthLong(value: string): string {
+  const date = monthDate(value);
+  return date ? monthLongFmt.format(date) : value;
+}

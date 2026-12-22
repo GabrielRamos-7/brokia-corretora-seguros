@@ -69,8 +69,12 @@ Os quatro jobs filhos (`processors/maintenance.ts`, desde a Sprint 11) chamam os
 `systemContext(brokerageId)`: `policiesService.expireDue`, `proposalsService.expireDue`,
 `installmentsService.markOverdueAndNotify` e `renewalsService.runScan`. As notificações são gravadas
 na transação do job e publicadas depois do commit. As regras estão em
-[Pós-venda](../domain/post-sale#jobs-periodicos). Os jobs de plataforma (`sessions.cleanup`,
-`maintenance.cleanup`, `ai.stale-unlock`) ainda só registram a execução.
+[Pós-venda](../domain/post-sale#jobs-periodicos). Desde a Sprint 17, `maintenance.cleanup`
+(`processors/cleanup.ts`) apaga exportações vencidas, arquivos de anexos excluídos há 30+ dias,
+temporários com mais de 24 h e notificações lidas há mais de 90 dias, e `reports.export`
+(`processors/reports.ts`) gera as exportações de relatórios (ver
+[Dashboard e relatórios](../domain/dashboard-reports)). `sessions.cleanup` e `ai.stale-unlock`
+ainda só registram a execução.
 
 ## Contexto e falhas
 

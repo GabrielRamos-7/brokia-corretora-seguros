@@ -98,8 +98,7 @@ export const NAV_GROUPS: NavGroup[] = [
         label: 'Relatórios',
         href: '/reports',
         icon: 'lucide:chart-bar',
-        visible: (p) => p.can('report', 'portfolio'),
-        soon: true,
+        visible: (p) => p.can('report', 'portfolio') || p.can('report', 'splits'),
       },
       {
         label: 'Chat IA',

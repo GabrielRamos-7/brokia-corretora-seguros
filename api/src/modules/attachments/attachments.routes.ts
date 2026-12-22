@@ -14,21 +14,12 @@ import { errorResponses, noContentResponse } from '../../shared/http/error-respo
 import { pageResponseSchema, paginationQuerySchema } from '../../shared/http/pagination.js';
 import { idParamsSchema } from '../../shared/http/params.js';
 import { discardTemp, writeTemp, type TempFile } from '../../shared/storage/storage.service.js';
+import { contentDisposition } from '../../shared/http/content-disposition.js';
 import * as service from './attachments.service.js';
 
 const TAG = 'Attachments';
 const OWNER_ACCESS =
   'Listing and downloading need read access to the owner record; uploading needs edit access (claims: open / add note). Owner outside the brokerage or the portfolio scope → 404.';
-
-/** `filename*` (RFC 5987) com fallback ASCII em `filename`. */
-function contentDisposition(type: 'inline' | 'attachment', name: string): string {
-  const fallback = name.replace(/[^\x20-\x7e]/g, '_').replace(/["\\]/g, '_');
-  const encoded = encodeURIComponent(name).replace(
-    /['()*]/g,
-    (char) => `%${char.charCodeAt(0).toString(16).toUpperCase()}`,
-  );
-  return `${type}; filename="${fallback}"; filename*=UTF-8''${encoded}`;
-}
 
 export const attachmentsRoutes: FastifyPluginAsyncZod = async (app) => {
   await app.register(multipart, {

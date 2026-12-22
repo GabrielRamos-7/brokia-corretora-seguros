@@ -1,8 +1,14 @@
 import type { Metadata } from 'next';
-import { DashboardWelcome } from './dashboard-welcome';
+import { Suspense } from 'react';
+import { ListSkeleton } from '@/components/layout/detail-states';
+import { DashboardScreen } from './dashboard-screen';
 
 export const metadata: Metadata = { title: 'Dashboard' };
 
 export default function DashboardPage() {
-  return <DashboardWelcome />;
+  return (
+    <Suspense fallback={<ListSkeleton />}>
+      <DashboardScreen />
+    </Suspense>
+  );
 }

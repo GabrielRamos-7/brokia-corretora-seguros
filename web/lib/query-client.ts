@@ -68,6 +68,8 @@ export const RESOURCES = {
   pipeline: 'crm/pipeline',
   /** Atividades de uma negociação: chave `['crm/activities', dealId, params]`. */
   dealActivities: 'crm/activities',
+  /** Exportações de relatórios (`/reports/exports`). */
+  reportExports: 'reports/exports',
 } as const;
 
 /** Tudo o que muda quando uma negociação é criada, editada, movida ou excluída. */

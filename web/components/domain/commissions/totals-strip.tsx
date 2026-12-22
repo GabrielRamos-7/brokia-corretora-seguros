@@ -15,17 +15,21 @@ export interface TotalItem {
 export function TotalsStrip({
   items,
   title,
+  flush,
   className,
 }: {
   items: TotalItem[];
   title?: ReactNode;
+  /** Sem a margem inferior (dentro de um contêiner com `gap`). */
+  flush?: boolean;
   className?: string;
 }) {
   return (
     <section
       aria-label="Totais"
       className={cn(
-        'relative mb-6 overflow-hidden rounded-panel bg-forest-950 p-5 md:p-6',
+        'relative overflow-hidden rounded-panel bg-forest-950 p-5 md:p-6',
+        !flush && 'mb-6',
         className,
       )}
     >

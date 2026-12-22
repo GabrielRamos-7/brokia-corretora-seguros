@@ -16,6 +16,7 @@ import {
   type TenantSystemJobPayload,
 } from '../queues.js';
 import { systemContext } from '../context.js';
+import { runMaintenanceCleanup, type CleanupResult } from './cleanup.js';
 
 /** Lista as corretoras ACTIVE e enfileira um job filho por corretora. */
 export async function processFanout(
@@ -74,11 +75,16 @@ export async function processTenantMaintenance(
   return { job: name, today, ...result };
 }
 
-/** Jobs de plataforma (limpezas e destrave de IA), implementados com os módulos correspondentes. */
+/**
+ * Jobs de plataforma. `maintenance.cleanup` está implementado; `sessions.cleanup` e
+ * `ai.stale-unlock` chegam com os módulos correspondentes.
+ */
 export async function processPlatformMaintenance(
   job: Job,
   log: Logger,
-): Promise<{ job: PlatformMaintenanceJob; skipped: true }> {
-  log.info({ job: job.name }, 'job de manutenção sem ação nesta versão');
-  return { job: job.name as PlatformMaintenanceJob, skipped: true };
+): Promise<{ job: PlatformMaintenanceJob; skipped?: true } & Partial<CleanupResult>> {
+  const name = job.name as PlatformMaintenanceJob;
+  if (name === 'maintenance.cleanup') return { job: name, ...(await runMaintenanceCleanup(log)) };
+  log.info({ job: name }, 'job de manutenção sem ação nesta versão');
+  return { job: name, skipped: true };
 }

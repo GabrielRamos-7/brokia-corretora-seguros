@@ -7,6 +7,17 @@
 import { formatMoney } from './format';
 
 const MESSAGES: Record<string, string> = {
+  // Relatórios e exportações (Sprint 17)
+  'Export not found.': 'Exportação não encontrada.',
+  'The export has expired. Generate it again.': 'A exportação expirou. Gere o relatório de novo.',
+  'The export is not ready yet.': 'A exportação ainda não está pronta.',
+  'The export failed. Generate it again.': 'A exportação falhou. Gere o relatório de novo.',
+  'The export file is no longer available. Generate it again.':
+    'O arquivo da exportação não está mais disponível. Gere o relatório de novo.',
+  'Use the CSV format for reports with more than 5,000 rows.':
+    'Use o formato CSV para relatórios com mais de 5.000 linhas.',
+  'The report has more than 100,000 rows. Narrow the filters to export it.':
+    'O relatório tem mais de 100.000 linhas. Refine os filtros para exportar.',
   // CRM (Sprint 15)
   'Stage not found.': 'Etapa não encontrada.',
   'Deal not found.': 'Negociação não encontrada.',

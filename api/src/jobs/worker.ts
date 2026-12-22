@@ -7,6 +7,7 @@ import { basePrisma } from '../shared/db/base-prisma.js';
 import { closeQueues } from '../shared/queues/queues.js';
 import { closeRedisConnections, createRedisConnection } from '../shared/redis/redis.js';
 import { processEmailSend } from './processors/email.js';
+import { processReportExport } from './processors/reports.js';
 import {
   processFanout,
   processPlatformMaintenance,
@@ -41,7 +42,7 @@ const notYetAvailable: Handler = async (job) => {
 const HANDLERS: Record<JobName, Handler> = {
   'email.send': processEmailSend as Handler,
   'ai.summary': notYetAvailable,
-  'reports.export': notYetAvailable,
+  'reports.export': processReportExport as Handler,
   'maintenance.fanout': processFanout as Handler,
   ...Object.fromEntries(
     TENANT_MAINTENANCE_JOBS.map((n) => [n, processTenantMaintenance as Handler]),

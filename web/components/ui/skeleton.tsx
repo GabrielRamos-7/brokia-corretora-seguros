@@ -1,8 +1,22 @@
+import type { CSSProperties } from 'react';
 import { cn } from '@/lib/cn';
 
 /** Bloco de carregamento: forest-100 com pulso suave (derivado do DS). */
-export function Skeleton({ className }: { className?: string }) {
-  return <div aria-hidden className={cn('animate-shimmer rounded-xl bg-forest-100', className)} />;
+export function Skeleton({
+  className,
+  style,
+}: {
+  className?: string;
+  /** Dimensões variáveis (ex.: alturas das barras do skeleton de gráfico). */
+  style?: CSSProperties;
+}) {
+  return (
+    <div
+      aria-hidden
+      style={style}
+      className={cn('animate-shimmer rounded-xl bg-forest-100', className)}
+    />
+  );
 }
 
 /** Linhas de texto em carregamento. */

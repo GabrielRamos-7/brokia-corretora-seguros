@@ -145,6 +145,35 @@
   }
 }
 
+/*
+ * Gráficos (PRD, seção 12.2): série categórica na ordem do DS, eixos/grade, rótulos e estados.
+ * Só referências aos tokens acima: os componentes de `components/charts` leem estas variáveis
+ * (nenhum hex em componente). Também garantem que o Tailwind emita as cores usadas pelas etapas
+ * do CRM no funil (`--color-<token>`), já que o SVG as referencia por `var()`.
+ */
+:root {
+  --chart-1: var(--color-emerald-500);
+  --chart-2: var(--color-forest-500);
+  --chart-3: var(--color-emerald-300);
+  --chart-4: var(--color-forest-300);
+  --chart-5: var(--color-emerald-700);
+  --chart-6: var(--color-forest-700);
+  --chart-7: var(--color-emerald-200);
+  --chart-8: var(--color-forest-900);
+  --chart-grid: var(--color-forest-200);
+  --chart-axis: var(--color-forest-200);
+  --chart-label: var(--color-forest-600);
+  --chart-cursor: var(--color-forest-100);
+  --chart-positive: var(--color-emerald-500);
+  --chart-negative: var(--color-danger-600);
+  --chart-surface: var(--color-white);
+  /* Cores restantes da allowlist de etapas do CRM (STAGE_COLORS). */
+  --chart-stage-forest-400: var(--color-forest-400);
+  --chart-stage-forest-600: var(--color-forest-600);
+  --chart-stage-emerald-400: var(--color-emerald-400);
+  --chart-stage-emerald-600: var(--color-emerald-600);
+}
+
 @layer utilities {
   /* Linhas de grade de 12 colunas das faixas escuras do DS (white/5). */
   .bg-grid-dark {

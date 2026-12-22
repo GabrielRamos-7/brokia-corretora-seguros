@@ -48,5 +48,7 @@ export function notificationHref(notification: NotificationResponse): string | n
 export function notificationLinkLabel(type: NotificationType): string {
   if (type === 'RENEWAL_DUE') return 'Abrir renovação';
   if (type === 'INSTALLMENT_OVERDUE') return 'Ver parcelas';
+  if (type === 'REPORT_READY') return 'Baixar';
+  if (type === 'REPORT_FAILED') return 'Ver exportações';
   return 'Abrir';
 }
