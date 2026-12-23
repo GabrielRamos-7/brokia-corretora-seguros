@@ -1,10 +1,11 @@
 'use client';
 
-// Detalhe do cliente (PRD, seção 12.3) com as abas Dados, Itens cobertos, Propostas, Apólices e
-// Anexos. As demais (sinistros, negociações e resumo IA) chegam com os próprios módulos.
+// Detalhe do cliente (PRD, seção 12.3) com as abas Dados, Itens cobertos, Propostas, Apólices,
+// Sinistros e Anexos. A aba Dados abre com o cartão de resumo com IA.
 import { useParams, usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { PERSON_TYPE_LABELS, type ClientResponse } from '@brokia/shared';
+import { AiSummaryCard } from '@/components/ai/ai-summary-card';
 import { AttachmentsPanel } from '@/components/domain/attachments-panel';
 import { ClientClaimsTable } from '@/components/domain/post-sale/post-sale-tables';
 import {
@@ -106,6 +107,7 @@ function DataTab({ client }: { client: ClientResponse }) {
   return (
     <div className="grid items-start gap-6 lg:grid-cols-[1fr_22rem]">
       <div className="flex flex-col gap-6">
+        <AiSummaryCard resource={RESOURCES.clients} id={client.id} subject="do cliente" />
         <Card>
           <CardHeader title="Identificação" />
           <DetailList

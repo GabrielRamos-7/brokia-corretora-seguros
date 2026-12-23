@@ -69,6 +69,7 @@ const config = withMermaid(
             { text: 'Sprint 17 — Dashboard e relatórios', link: '/sprints/17' },
             { text: 'Sprint 18 — Dashboard e relatórios (telas)', link: '/sprints/18' },
             { text: 'Sprint 19 — IA: resumos e chat', link: '/sprints/19' },
+            { text: 'Sprint 20 — IA: resumos e chat (telas)', link: '/sprints/20' },
           ],
         },
       ],

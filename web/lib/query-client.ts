@@ -70,6 +70,8 @@ export const RESOURCES = {
   dealActivities: 'crm/activities',
   /** Exportações de relatórios (`/reports/exports`). */
   reportExports: 'reports/exports',
+  /** Sessões do chat: lista `['chat/sessions', 'list']`, conversa `['chat/sessions', 'detail', id]`. */
+  chatSessions: 'chat/sessions',
 } as const;
 
 /** Tudo o que muda quando uma negociação é criada, editada, movida ou excluída. */

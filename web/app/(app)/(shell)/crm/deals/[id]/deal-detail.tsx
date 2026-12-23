@@ -8,6 +8,7 @@ import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useState } from 'react';
 import type { DealResponse, StageResponse } from '@brokia/shared';
+import { AiSummaryCard } from '@/components/ai/ai-summary-card';
 import { DealActivities } from '@/components/crm/deal-activities';
 import { dealPartyName } from '@/components/crm/deal-card';
 import { DealDrawer } from '@/components/crm/deal-drawer';
@@ -261,6 +262,7 @@ export function DealDetail() {
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] xl:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="flex min-w-0 flex-col gap-6">
+          <AiSummaryCard resource={RESOURCES.deals} id={d.id} subject="da negociação" />
           <Card>
             <CardHeader title="Dados da negociação" />
             <DetailList

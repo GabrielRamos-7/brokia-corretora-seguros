@@ -148,3 +148,20 @@ usuário, e a data de hoje em America/Sao_Paulo.
 
 Só métricas: tokens de entrada e saída, duração, nomes das tools com sucesso e duração, status do
 turno. Prompt, dados e resposta nunca vão para o log.
+
+## Frontend
+
+| Peça             | Arquivo                                            | O que faz                                                                                                                                                                    |
+| ---------------- | -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Markdown         | `web/components/ai/markdown-renderer.tsx`          | `react-markdown` + `remark-gfm` + `rehype-sanitize`; HTML bruto descartado, links só http(s) (ou relativos) com `target="_blank"` e `rel="noopener noreferrer"`, sem imagens |
+| Cartão de resumo | `web/components/ai/ai-summary-card.tsx`            | botão "Resumir com IA" (loading só durante o POST), aviso de notificação, estados pendente, pronto e falhou; no topo da aba principal dos cinco detalhes                     |
+| Atualização      | `web/components/layout/notification-bell.tsx`      | `AI_SUMMARY_COMPLETED`/`FAILED` no SSE invalidam o detalhe do registro do link; enquanto o resumo está em andamento, o detalhe também é relido a cada 20 s                   |
+| SSE com POST     | `web/lib/sse.ts`                                   | `readSse` aceita `method` e `body` (fetch + ReadableStream)                                                                                                                  |
+| Chat             | `web/components/ai/chat/`, `web/hooks/use-chat.ts` | lista de conversas, conversa com "Carregar anteriores", turno em streaming, indicador de consulta, botão Parar, contador de caracteres e rolagem automática                  |
+| Rotas            | `web/app/(app)/(shell)/chat/`                      | a tela fica no `layout.tsx`, então continua montada de `/chat` para `/chat/[sessionId]`                                                                                      |
+
+O turno do chat vive no estado local enquanto transmite. A primeira mensagem de uma conversa nova
+cria a sessão, troca a URL para `/chat/<id>` e o streaming continua. No fim (`done`), a conversa é
+relida do servidor e o estado local some. Sair do chat ou clicar em Parar aborta o `fetch`, e o
+servidor grava a resposta parcial como interrompida. Erros antes do stream (409, 429) devolvem o
+texto à caixa de mensagem e aparecem num toast.

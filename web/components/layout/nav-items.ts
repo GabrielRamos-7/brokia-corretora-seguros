@@ -105,7 +105,6 @@ export const NAV_GROUPS: NavGroup[] = [
         href: '/chat',
         icon: 'lucide:bot',
         visible: (p) => p.can('ai', 'chat'),
-        soon: true,
       },
     ],
   },

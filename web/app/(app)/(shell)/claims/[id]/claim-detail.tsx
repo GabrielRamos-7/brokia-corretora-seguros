@@ -15,6 +15,7 @@ import {
   type ClaimHistoryResponse,
   type ClaimResponse,
 } from '@brokia/shared';
+import { AiSummaryCard } from '@/components/ai/ai-summary-card';
 import { AttachmentsPanel } from '@/components/domain/attachments-panel';
 import { COVERED_ITEM_ICONS } from '@/components/domain/covered-items/fields';
 import { ClaimStatusBadge, statusTone } from '@/components/domain/status-badge';
@@ -144,6 +145,7 @@ function SummaryTab({ claim: c, canNote }: { claim: ClaimResponse; canNote: bool
   return (
     <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_24rem]">
       <div className="flex min-w-0 flex-col gap-6">
+        <AiSummaryCard resource={RESOURCES.claims} id={c.id} subject="do sinistro" />
         <Card>
           <CardHeader title="Ocorrência" />
           <DetailList

@@ -1,6 +1,7 @@
 // Aparência de cada tipo de notificação (ícone e tom), usada pelo sino e pela central.
 import type { NotificationResponse, NotificationType } from '@brokia/shared';
 import type { IconName } from '@/components/ui/icons';
+import { RESOURCES, type ResourceName } from '@/lib/query-client';
 
 export type NotificationTone = 'emerald' | 'forest' | 'warning' | 'danger';
 
@@ -50,5 +51,32 @@ export function notificationLinkLabel(type: NotificationType): string {
   if (type === 'INSTALLMENT_OVERDUE') return 'Ver parcelas';
   if (type === 'REPORT_READY') return 'Baixar';
   if (type === 'REPORT_FAILED') return 'Ver exportações';
+  if (type === 'AI_SUMMARY_COMPLETED') return 'Ver resumo';
   return 'Abrir';
+}
+
+/** Detalhes com resumo com IA, pelo começo do link da notificação. */
+const AI_SUMMARY_LINKS: [RegExp, ResourceName][] = [
+  [/^\/clients\/([^/?#]+)$/, RESOURCES.clients],
+  [/^\/proposals\/([^/?#]+)$/, RESOURCES.proposals],
+  [/^\/policies\/([^/?#]+)$/, RESOURCES.policies],
+  [/^\/claims\/([^/?#]+)$/, RESOURCES.claims],
+  [/^\/crm\/deals\/([^/?#]+)$/, RESOURCES.deals],
+];
+
+/**
+ * Registro cujo resumo com IA mudou (AI_SUMMARY_COMPLETED/FAILED): recurso e id tirados do link,
+ * para revalidar o detalhe aberto.
+ */
+export function aiSummaryTarget(
+  notification: NotificationResponse,
+): { resource: ResourceName; id: string } | null {
+  if (notification.type !== 'AI_SUMMARY_COMPLETED' && notification.type !== 'AI_SUMMARY_FAILED') {
+    return null;
+  }
+  for (const [pattern, resource] of AI_SUMMARY_LINKS) {
+    const match = notification.link?.match(pattern);
+    if (match?.[1]) return { resource, id: match[1] };
+  }
+  return null;
 }

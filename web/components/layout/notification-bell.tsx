@@ -1,7 +1,8 @@
 'use client';
 
 // Sino de notificações (PRD, seção 12.5): contador de não lidas, lista suspensa com as mais
-// recentes e o stream SSE (com toast em REPORT_READY e AI_SUMMARY_COMPLETED).
+// recentes e o stream SSE (toast em REPORT_READY e AI_SUMMARY_COMPLETED; toast de erro nas falhas;
+// revalida as exportações e o detalhe cujo resumo com IA mudou).
 import { useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -13,6 +14,7 @@ import { Popover } from '@/components/ui/popover';
 import { Skeleton } from '@/components/ui/skeleton';
 import { toast } from '@/components/ui/toast';
 import {
+  aiSummaryTarget,
   notificationHref,
   notificationLinkLabel,
   TOAST_TYPES,
@@ -24,6 +26,7 @@ import {
   useUnreadCount,
 } from '@/hooks/use-notifications';
 import { useNotificationsStream } from '@/hooks/use-notifications-stream';
+import { resourceDetailKey } from '@/hooks/use-resource';
 import { RESOURCES } from '@/lib/query-client';
 import { NotificationItem } from './notification-item';
 
@@ -124,7 +127,14 @@ export function NotificationBell({ brokerageId }: { brokerageId: string }) {
     if (notification.type === 'REPORT_READY' || notification.type === 'REPORT_FAILED') {
       void queryClient.invalidateQueries({ queryKey: [RESOURCES.reportExports] });
     }
-    if (notification.type === 'REPORT_FAILED') {
+    // Resumo com IA pronto ou com falha: o cartão do detalhe aberto se atualiza.
+    const summaryTarget = aiSummaryTarget(notification);
+    if (summaryTarget) {
+      void queryClient.invalidateQueries({
+        queryKey: resourceDetailKey(summaryTarget.resource, summaryTarget.id),
+      });
+    }
+    if (notification.type === 'REPORT_FAILED' || notification.type === 'AI_SUMMARY_FAILED') {
       const href = notificationHref(notification);
       toast.error({
         title: notification.title,

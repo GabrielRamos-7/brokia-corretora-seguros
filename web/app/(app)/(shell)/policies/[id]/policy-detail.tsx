@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { useParams, usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { PAYMENT_METHOD_LABELS, RENEWAL_STATUS_LABELS, type PolicyResponse } from '@brokia/shared';
+import { AiSummaryCard } from '@/components/ai/ai-summary-card';
 import { AttachmentsPanel } from '@/components/domain/attachments-panel';
 import {
   PolicyClaimsTable,
@@ -146,6 +147,7 @@ function SummaryTab({
   return (
     <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
       <div className="flex min-w-0 flex-col gap-6">
+        <AiSummaryCard resource={RESOURCES.policies} id={p.id} subject="da apólice" />
         <Card>
           <CardHeader title="Dados da apólice" />
           <DetailList

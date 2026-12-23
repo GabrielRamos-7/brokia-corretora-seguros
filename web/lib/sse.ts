@@ -1,5 +1,6 @@
-// Leitor de Server-Sent Events via fetch + ReadableStream (PRD, seção 6): mantém cookies e permite
-// abortar; o EventSource nativo não devolve o status HTTP (401/403) para decidirmos reconectar.
+// Leitor de Server-Sent Events via fetch + ReadableStream (PRD, seção 6): mantém cookies, permite
+// abortar e aceita POST com corpo JSON (chat); o EventSource nativo só faz GET e não devolve o
+// status HTTP (401/403/409/429) para decidirmos o que fazer.
 import { ApiError, toApiError } from './api-error';
 
 export interface SseMessage {
@@ -10,14 +11,25 @@ export interface SseMessage {
 
 export interface SseOptions {
   signal: AbortSignal;
+  method?: 'GET' | 'POST';
+  /** Corpo JSON (só com POST). */
+  body?: unknown;
   onOpen?: () => void;
   onMessage: (message: SseMessage) => void;
 }
 
 /** Conecta e lê o stream até o fim. Resolve quando o servidor fecha; rejeita em erro HTTP. */
-export async function readSse(url: string, { signal, onOpen, onMessage }: SseOptions) {
+export async function readSse(
+  url: string,
+  { signal, method = 'GET', body, onOpen, onMessage }: SseOptions,
+) {
   const response = await fetch(url, {
-    headers: { accept: 'text/event-stream' },
+    method,
+    headers:
+      body === undefined
+        ? { accept: 'text/event-stream' }
+        : { accept: 'text/event-stream', 'content-type': 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body),
     credentials: 'same-origin',
     cache: 'no-store',
     signal,

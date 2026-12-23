@@ -5,6 +5,7 @@
 import Link from 'next/link';
 import { useParams, usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { PAYMENT_METHOD_LABELS, type ProposalResponse } from '@brokia/shared';
+import { AiSummaryCard } from '@/components/ai/ai-summary-card';
 import { AttachmentsPanel } from '@/components/domain/attachments-panel';
 import { itemFromResponse } from '@/components/domain/proposals/item-view';
 import { ProposalItemsCard } from '@/components/domain/proposals/proposal-items-card';
@@ -54,6 +55,7 @@ function SummaryTab({ proposal: p }: { proposal: ProposalResponse }) {
   return (
     <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
       <div className="flex min-w-0 flex-col gap-6">
+        <AiSummaryCard resource={RESOURCES.proposals} id={p.id} subject="da proposta" />
         <Card>
           <CardHeader title="Dados da proposta" />
           <DetailList
