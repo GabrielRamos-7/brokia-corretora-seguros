@@ -17,6 +17,7 @@ import {
   type TenantRole,
 } from '@brokia/shared';
 import { AIMessage, HumanMessage, SystemMessage, type BaseMessage } from '@langchain/core/messages';
+import { audit } from '../../shared/audit/audit.service.js';
 import { assertCan } from '../../shared/auth/assert-can.js';
 import type { RequestContext } from '../../shared/context/request-context.js';
 import { formatDateBr, todayInSaoPaulo } from '../../shared/date/date.js';
@@ -91,6 +92,14 @@ export function titleFromMessage(content: string): string {
 
 // ---------- Sessões ----------
 
+/**
+ * Auditoria de sessões de chat só com o id: o título pode ser o começo de uma mensagem, e
+ * mensagens de chat nunca vão para a auditoria (PRD, seção 8.20).
+ */
+function sessionAudit(action: string, id: string) {
+  return { action, entityType: 'chat_session', entityId: id };
+}
+
 export async function listSessions(
   ctx: RequestContext,
   query: PaginationQuery,
@@ -105,9 +114,10 @@ export async function createSession(
   body: ChatSessionCreateBody,
 ): Promise<ChatSessionResponse> {
   const userId = requireUser(ctx);
-  const row = await repo.createSession(getTenantPrisma(ctx), {
-    userId,
-    title: body.title ?? DEFAULT_TITLE,
+  const row = await getTenantPrisma(ctx).$transaction(async (tx) => {
+    const created = await repo.createSession(tx, { userId, title: body.title ?? DEFAULT_TITLE });
+    await audit.record(tx, ctx, sessionAudit('chat_session.create', created.id));
+    return created;
   });
   return toSession(row);
 }
@@ -141,14 +151,22 @@ export async function updateSession(
 ): Promise<ChatSessionResponse> {
   const userId = requireUser(ctx);
   await requireSession(ctx, id, userId);
-  return toSession(await repo.updateSession(getTenantPrisma(ctx), id, { title: body.title }));
+  const row = await getTenantPrisma(ctx).$transaction(async (tx) => {
+    const updated = await repo.updateSession(tx, id, { title: body.title });
+    await audit.record(tx, ctx, sessionAudit('chat_session.rename', id));
+    return updated;
+  });
+  return toSession(row);
 }
 
 export async function deleteSession(ctx: RequestContext, id: string): Promise<void> {
   const userId = requireUser(ctx);
   await requireSession(ctx, id, userId);
   // As mensagens saem em cascata (FK onDelete: Cascade).
-  await repo.deleteSession(getTenantPrisma(ctx), id);
+  await getTenantPrisma(ctx).$transaction(async (tx) => {
+    await repo.deleteSession(tx, id);
+    await audit.record(tx, ctx, sessionAudit('chat_session.delete', id));
+  });
 }
 
 // ---------- Trava por sessão ----------

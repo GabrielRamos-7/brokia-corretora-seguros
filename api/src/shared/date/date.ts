@@ -30,6 +30,25 @@ export function todayInSaoPaulo(now: Date = new Date()): string {
   }).format(now);
 }
 
+/**
+ * Início e fim de um dia de America/Sao_Paulo como instantes (filtros de período sobre
+ * timestamps, ex.: `createdAt`). UTC−3 fixo: sem horário de verão desde 2019.
+ */
+export const dayStartInSaoPaulo = (day: string): Date => new Date(`${day}T00:00:00.000-03:00`);
+export const dayEndInSaoPaulo = (day: string): Date => new Date(`${day}T23:59:59.999-03:00`);
+
+/** `{ gte, lte }` do período (ou `undefined` sem nenhum limite). */
+export function timestampRange(
+  from: string | undefined,
+  to: string | undefined,
+): { gte?: Date; lte?: Date } | undefined {
+  if (!from && !to) return undefined;
+  return {
+    ...(from ? { gte: dayStartInSaoPaulo(from) } : {}),
+    ...(to ? { lte: dayEndInSaoPaulo(to) } : {}),
+  };
+}
+
 /** Ano corrente em America/Sao_Paulo. */
 export function currentYearInSaoPaulo(now: Date = new Date()): number {
   return Number(todayInSaoPaulo(now).slice(0, 4));

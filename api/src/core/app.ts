@@ -43,6 +43,7 @@ import { dashboardRoutes } from '../modules/dashboard/dashboard.routes.js';
 import { reportsRoutes } from '../modules/reports/reports.routes.js';
 import { aiRoutes } from '../modules/ai/ai.routes.js';
 import { chatRoutes } from '../modules/chat/chat.routes.js';
+import { adminRoutes } from '../modules/admin/admin.routes.js';
 import { closeAllSseStreams } from '../shared/http/sse.js';
 import { notificationsHub } from '../shared/notifications/notifications.hub.js';
 import { basePrisma } from '../shared/db/base-prisma.js';
@@ -113,6 +114,7 @@ export async function buildApp(): Promise<FastifyInstance> {
       await v1.register(reportsRoutes);
       await v1.register(aiRoutes);
       await v1.register(chatRoutes);
+      await v1.register(adminRoutes);
     },
     { prefix: '/api/v1' },
   );

@@ -28,4 +28,5 @@ export * from './contracts/dashboard.js';
 export * from './contracts/reports.js';
 export * from './contracts/ai.js';
 export * from './contracts/chat.js';
+export * from './contracts/admin.js';
 export * from './covered-item-details.js';

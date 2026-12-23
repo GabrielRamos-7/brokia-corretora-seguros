@@ -3,7 +3,7 @@
 //
 // Corretoras, usuários e associações são criados com o cliente base (PLATFORM-SCOPE: seed); todo
 // dado de negócio passa pelos SERVIÇOS com o contexto de sistema, para respeitar as regras.
-// Nesta etapa o seed cobre os cadastros; as sprints seguintes o estendem (propostas, apólices...).
+// Etapas: cadastros → propostas e apólices → pós-venda → comissões → CRM → notificações e chat.
 import { randomUUID } from 'node:crypto';
 import { fakerPT_BR as faker } from '@faker-js/faker';
 import {
@@ -33,6 +33,7 @@ import { basePrisma } from '../shared/db/base-prisma.js';
 import { getTenantPrisma } from '../shared/db/tenant-prisma.js';
 import { seedCommissions } from './seed-commissions.js';
 import { seedCrm } from './seed-crm.js';
+import { seedNotificationsAndChat } from './seed-extras.js';
 import { seedPostSale } from './seed-post-sale.js';
 import { seedProposalsAndPolicies } from './seed-proposals.js';
 
@@ -625,6 +626,18 @@ async function hasSeededCrm(ctx: RequestContext): Promise<boolean> {
   return (await getTenantPrisma(ctx).deal.count()) > 0;
 }
 
+// ---------- Notificações e chat (Sprint 21) ----------
+
+async function seedExtrasStage(ctx: RequestContext, index: number) {
+  faker.seed(SEED + 2100 + index);
+  return seedNotificationsAndChat(ctx, faker);
+}
+
+/** A etapa já rodou? Antes dela a corretora de demonstração não tem sessões de chat. */
+async function hasSeededExtras(ctx: RequestContext): Promise<boolean> {
+  return (await getTenantPrisma(ctx).chatSession.count()) > 0;
+}
+
 /**
  * Banco com o seed de uma sprint anterior: aplica só as etapas que faltam em cada corretora de
  * demonstração, sem mexer no que já existe. Devolve quantas corretoras foram completadas.
@@ -658,6 +671,11 @@ async function seedMissingStages(): Promise<number> {
     if (!(await hasSeededCrm(ctx))) {
       const result = await seedCrmStage(ctx, index);
       log.info({ brokerage: demo.name, ...result }, 'negociações e atividades do CRM criadas');
+      changed = true;
+    }
+    if (!(await hasSeededExtras(ctx))) {
+      const result = await seedExtrasStage(ctx, index);
+      log.info({ brokerage: demo.name, ...result }, 'notificações e conversas de chat criadas');
       changed = true;
     }
     if (changed) completed += 1;
@@ -706,6 +724,7 @@ async function main() {
     await seedPostSaleStage(ctx, index);
     await seedCommissionStage(ctx, index);
     await seedCrmStage(ctx, index);
+    await seedExtrasStage(ctx, index);
     log.info({ brokerage: demo.name }, 'corretora de demonstração criada');
     summary.push(
       `${demo.name}: ${USER_SLOTS.map(({ slot }) => emailOf(demo.key, slot)).join(', ')}`,

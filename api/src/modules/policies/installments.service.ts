@@ -215,14 +215,30 @@ export async function revertPayment(
 }
 
 /**
- * Parcelas `PENDING` vencidas → `OVERDUE`, sem avisos. Usado pelo seed. Idempotente.
+ * Parcelas `PENDING` vencidas → `OVERDUE`, sem avisos (auditadas como no job). Usado pelo seed.
+ * Idempotente.
  */
 export async function markOverdue(
   ctx: RequestContext,
   today: string = todayInSaoPaulo(),
 ): Promise<Array<{ id: string; policyId: string }>> {
   assertCan(ctx, 'installment', 'pay');
-  return repo.markOverdue(getTenantPrisma(ctx), parseDateOnly(today));
+  return getTenantPrisma(ctx).$transaction(
+    async (tx) => {
+      const rows = await repo.markOverdue(tx, parseDateOnly(today));
+      for (const row of rows) {
+        await audit.record(tx, ctx, {
+          action: 'installment.mark_overdue',
+          entityType: 'policy_installment',
+          entityId: row.id,
+          before: { status: 'PENDING' },
+          after: { status: 'OVERDUE', policyId: row.policyId },
+        });
+      }
+      return rows;
+    },
+    { timeout: 60_000 },
+  );
 }
 
 /**

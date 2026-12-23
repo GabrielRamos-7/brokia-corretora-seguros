@@ -17,7 +17,12 @@ import {
   type TenantSystemJobPayload,
 } from '../queues.js';
 import { systemContext } from '../context.js';
-import { runMaintenanceCleanup, type CleanupResult } from './cleanup.js';
+import {
+  runMaintenanceCleanup,
+  runSessionsCleanup,
+  type CleanupResult,
+  type SessionsCleanupResult,
+} from './cleanup.js';
 
 /** Lista as corretoras ACTIVE e enfileira um job filho por corretora. */
 export async function processFanout(
@@ -76,19 +81,17 @@ export async function processTenantMaintenance(
   return { job: name, today, ...result };
 }
 
-/**
- * Jobs de plataforma. `maintenance.cleanup` e `ai.stale-unlock` estão implementados;
- * `sessions.cleanup` chega com o módulo correspondente.
- */
+/** Jobs de plataforma: rodam uma vez, sobre todas as corretoras (sem fan-out). */
 export async function processPlatformMaintenance(
   job: Job,
   log: Logger,
 ): Promise<
-  { job: PlatformMaintenanceJob; skipped?: true; unlocked?: number } & Partial<CleanupResult>
+  { job: PlatformMaintenanceJob; unlocked?: number } & Partial<CleanupResult> &
+    Partial<SessionsCleanupResult>
 > {
   const name = job.name as PlatformMaintenanceJob;
+  if (name === 'sessions.cleanup') return { job: name, ...(await runSessionsCleanup(log)) };
   if (name === 'maintenance.cleanup') return { job: name, ...(await runMaintenanceCleanup(log)) };
   if (name === 'ai.stale-unlock') return { job: name, ...(await unlockStaleSummaries(log)) };
-  log.info({ job: name }, 'job de manutenção sem ação nesta versão');
-  return { job: name, skipped: true };
+  throw new UnrecoverableError(`Unknown platform maintenance job: ${String(name)}`);
 }

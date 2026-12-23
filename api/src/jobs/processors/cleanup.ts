@@ -91,3 +91,30 @@ export async function runMaintenanceCleanup(log: Logger, now = new Date()): Prom
   log.info(result, 'limpeza concluída');
   return result;
 }
+
+export interface SessionsCleanupResult {
+  sessionsDeleted: number;
+  verificationsDeleted: number;
+}
+
+/**
+ * Job periódico `sessions.cleanup` (PRD, seção 10.3; 0 3 * * *): apaga sessões vencidas e
+ * verificações expiradas (links de verificação de e-mail e de redefinição de senha). Por data e
+ * idempotente: rodar de novo não apaga nada além do que já venceu.
+ */
+export async function runSessionsCleanup(
+  log: Logger,
+  now = new Date(),
+): Promise<SessionsCleanupResult> {
+  // PLATFORM-SCOPE: scheduler — tabelas do Better Auth, sem tenant.
+  const { count: sessionsDeleted } = await basePrisma.session.deleteMany({
+    where: { expiresAt: { lt: now } },
+  });
+  // PLATFORM-SCOPE: scheduler — tabelas do Better Auth, sem tenant.
+  const { count: verificationsDeleted } = await basePrisma.verification.deleteMany({
+    where: { expiresAt: { lt: now } },
+  });
+  const result = { sessionsDeleted, verificationsDeleted };
+  log.info(result, 'sessões e verificações expiradas removidas');
+  return result;
+}

@@ -154,8 +154,9 @@ Registro fora do tenant ou do escopo responde `404`, nunca `403`, para não reve
 ## Superadmin
 
 - É o `User.role = 'admin'` do plugin `admin` do Better Auth; não depende de corretora.
-- Acessa o Bull Board (`/api/admin/queues`) e, a partir da sprint de administração, as rotas
-  `/api/v1/admin/*`. Outros usuários recebem `403`; sem sessão, `401`.
+- Acessa o Bull Board (`/api/admin/queues`) e as rotas `/api/v1/admin/*` (Sprint 21). Outros
+  usuários recebem `403`; sem sessão, `401`. Detalhes em
+  [Administração da plataforma](../operations/admin).
 - O primeiro é criado pelo script (a senha é lida do stdin, nunca de argumento):
 
 ```bash
@@ -180,7 +181,9 @@ produção os docs ficam no mesmo domínio do app e nada muda.
   transação da mutação; `changes` guarda só os campos alterados.
 - Chaves sensíveis (senha, tokens, `storageKey`, `secret`, conteúdo) são sempre substituídas por
   `[REDACTED]`.
-- Login gera `auth.login`; ações de plataforma usam `audit.recordPlatform` ou
-  `audit.recordSuperadmin`.
+- Login gera `auth.login`; troca e redefinição de senha geram `auth.password_change` e
+  `auth.password_reset` (hook `databaseHooks.account.update.after`, só o fato, nunca o hash).
+- Ações de plataforma usam `audit.recordPlatform` ou `audit.recordSuperadmin`; leituras de dados de
+  tenant pelo superadmin geram `admin.read`.
 - Logs do Better Auth passam pelo pino só com nome e primeira linha de cada erro: erros do Prisma
   trazem os dados da operação (como o token da sessão) e nunca vão para o log.

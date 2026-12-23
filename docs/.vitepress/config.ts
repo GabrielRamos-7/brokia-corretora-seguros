@@ -45,6 +45,10 @@ const config = withMermaid(
           ],
         },
         {
+          text: 'Operação',
+          items: [{ text: 'Administração da plataforma', link: '/operations/admin' }],
+        },
+        {
           text: 'Frontend',
           items: [{ text: 'Design system', link: '/frontend/design-system' }],
         },
@@ -70,6 +74,7 @@ const config = withMermaid(
             { text: 'Sprint 18 — Dashboard e relatórios (telas)', link: '/sprints/18' },
             { text: 'Sprint 19 — IA: resumos e chat', link: '/sprints/19' },
             { text: 'Sprint 20 — IA: resumos e chat (telas)', link: '/sprints/20' },
+            { text: 'Sprint 21 — Administração e seed completo', link: '/sprints/21' },
           ],
         },
       ],

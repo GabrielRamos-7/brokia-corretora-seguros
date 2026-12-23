@@ -17,8 +17,30 @@ import { addDays, todayInSaoPaulo } from '../shared/date/date.js';
 import { basePrisma } from '../shared/db/base-prisma.js';
 import { getTenantPrisma } from '../shared/db/tenant-prisma.js';
 
-const DEALS_PER_OPEN_STAGE = { min: 4, max: 7 };
-const DEALS_PER_CLOSED_STAGE = { min: 3, max: 5 };
+/** Volume da seção 8.22: 60 negociações por corretora (8 ganhas, 6 perdidas, o resto em aberto). */
+const TOTAL_DEALS = 60;
+const DEALS_PER_CLOSED_STAGE = { WON: 8, LOST: 6 } as const;
+
+/** Negociações por etapa: as fechadas têm número fixo; as abertas dividem o resto (funil). */
+function dealsPerStage(stages: ReadonlyArray<{ kind: string }>): number[] {
+  const closed = stages.reduce(
+    (sum, stage) =>
+      sum + (stage.kind === 'OPEN' ? 0 : DEALS_PER_CLOSED_STAGE[stage.kind as 'WON' | 'LOST']),
+    0,
+  );
+  const openCount = stages.filter((stage) => stage.kind === 'OPEN').length;
+  const remaining = Math.max(0, TOTAL_DEALS - closed);
+  const base = openCount > 0 ? Math.floor(remaining / openCount) : 0;
+  let extra = openCount > 0 ? remaining - base * openCount : 0;
+  return stages.map((stage) => {
+    if (stage.kind !== 'OPEN') return DEALS_PER_CLOSED_STAGE[stage.kind as 'WON' | 'LOST'];
+    if (extra > 0) {
+      extra -= 1;
+      return base + 1;
+    }
+    return base;
+  });
+}
 
 const LOST_REASONS = [
   'Cliente fechou com outra corretora pelo preço.',
@@ -156,9 +178,9 @@ export async function seedCrm(
   let won = 0;
   let lost = 0;
   let activities = 0;
-  for (const stage of stages) {
-    const range = stage.kind === 'OPEN' ? DEALS_PER_OPEN_STAGE : DEALS_PER_CLOSED_STAGE;
-    const count = faker.number.int(range);
+  const counts = dealsPerStage(stages);
+  for (const [stageIndex, stage] of stages.entries()) {
+    const count = counts[stageIndex]!;
     for (let i = 0; i < count; i += 1) {
       const actor = pick(faker, actors);
       const line = pick(faker, lines);

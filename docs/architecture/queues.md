@@ -75,8 +75,9 @@ temporários com mais de 24 h e notificações lidas há mais de 90 dias, e `rep
 (`processors/reports.ts`) gera as exportações de relatórios (ver
 [Dashboard e relatórios](../domain/dashboard-reports)). Desde a Sprint 19, `ai.summary`
 (`processors/ai.ts`) gera os resumos com IA e `ai.stale-unlock` marca como FAILED os resumos
-parados há mais de 15 minutos sem job na fila (ver [IA: resumos e chat](./ai)).
-`sessions.cleanup` ainda só registra a execução.
+parados há mais de 15 minutos sem job na fila (ver [IA: resumos e chat](./ai)). Desde a Sprint 21,
+`sessions.cleanup` (`processors/cleanup.ts`) apaga sessões vencidas e verificações expiradas (ver
+[Administração da plataforma](../operations/admin#filas-e-manutencao)).
 
 ## Contexto e falhas
 

@@ -25,7 +25,8 @@ import { isAppError } from '../shared/errors/domain-errors.js';
 import { D, toApi } from '../shared/money/money.js';
 import { money } from './seed-proposals.js';
 
-const MANUAL_RENEWALS = 16;
+/** Com as do renewals.scan (vencimento em até 60 dias), cerca de 30 renovações por corretora. */
+const MANUAL_RENEWALS = 22;
 
 // ---------- Leituras de apoio ----------
 
@@ -221,6 +222,16 @@ const ENDORSEMENT_PLAN: ReadonlyArray<[EndorsementKind, EndorsementTarget]> = [
   ['ITEM_INCLUSION', 'REQUESTED'],
   ['CHARGE', 'REJECTED'],
   ['CADASTRAL', 'CANCELLED'],
+  // Volume da seção 8.22: 25 endossos por corretora.
+  ['CADASTRAL', 'ISSUED'],
+  ['CHARGE', 'ISSUED'],
+  ['REFUND', 'ISSUED'],
+  ['ITEM_EXCLUSION', 'ISSUED'],
+  ['COVERAGE_CHANGE', 'ISSUED'],
+  ['ITEM_INCLUSION', 'DRAFT'],
+  ['REFUND', 'REQUESTED'],
+  ['COVERAGE_CHANGE', 'REJECTED'],
+  ['CHARGE', 'CANCELLED'],
 ];
 
 const CADASTRAL_FIELDS = ['Endereço de pernoite', 'Telefone do segurado', 'Condutor principal'];
@@ -399,14 +410,15 @@ type ClaimTarget =
   | 'WITHDRAWN';
 
 const CLAIM_PLAN: ReadonlyArray<[ClaimTarget, number]> = [
-  ['REPORTED', 5],
-  ['UNDER_ANALYSIS', 4],
-  ['PENDING_DOCUMENTS', 3],
-  ['APPROVED', 3],
-  ['DENIED', 3],
-  ['PAID', 4],
-  ['CLOSED', 5],
-  ['WITHDRAWN', 3],
+  // Volume da seção 8.22: 40 sinistros por corretora.
+  ['REPORTED', 6],
+  ['UNDER_ANALYSIS', 5],
+  ['PENDING_DOCUMENTS', 4],
+  ['APPROVED', 4],
+  ['DENIED', 4],
+  ['PAID', 6],
+  ['CLOSED', 7],
+  ['WITHDRAWN', 4],
 ];
 
 const CLAIM_DESCRIPTIONS: Record<string, string[]> = {

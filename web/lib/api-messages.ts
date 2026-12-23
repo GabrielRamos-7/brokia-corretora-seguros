@@ -7,6 +7,9 @@
 import { formatMoney } from './format';
 
 const MESSAGES: Record<string, string> = {
+  // Administração da plataforma (Sprint 21)
+  'You cannot ban yourself.': 'Você não pode bloquear a si mesmo.',
+  'The ban end date must be in the future.': 'O fim do bloqueio precisa ser uma data futura.',
   // IA: resumos e chat (Sprint 19)
   'A summary is already being generated for this record.':
     'Já existe um resumo em andamento para este registro.',
@@ -408,6 +411,7 @@ const PATTERNS: Array<[RegExp, (match: RegExpMatchArray) => string]> = [
       `O usuário precisa ser membro da corretora com o papel ${m[1] === 'Agent' ? 'Agente' : 'Produtor'}.`,
   ],
   [/^Invalid sort\./, () => 'Ordenação inválida.'],
+  [/^Invalid status for \w+\./, () => 'Status inválido para este tipo de registro.'],
   [
     /^Invalid status transition: \w+ → \w+\.$/,
     () => 'Esta mudança de status não é possível no estado atual do registro.',

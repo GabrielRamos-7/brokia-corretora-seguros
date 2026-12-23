@@ -4,10 +4,11 @@
 // mais de 15 minutos (aí é retomado).
 import type { AiSummaryEntity, AiSummaryRequested } from '@brokia/shared';
 import type { Logger } from '../../core/logger.js';
+import { audit } from '../../shared/audit/audit.service.js';
 import { assertCan } from '../../shared/auth/assert-can.js';
 import type { RequestContext } from '../../shared/context/request-context.js';
 import { basePrisma } from '../../shared/db/base-prisma.js';
-import { getTenantPrisma } from '../../shared/db/tenant-prisma.js';
+import { getTenantPrisma, type TenantTx } from '../../shared/db/tenant-prisma.js';
 import { AppError, ConflictError, ForbiddenError } from '../../shared/errors/domain-errors.js';
 import { publishNotifications } from '../../shared/notifications/notifications.publisher.js';
 import { enqueue, getQueue } from '../../shared/queues/queues.js';
@@ -77,6 +78,15 @@ export async function requestSummary(
 
   const db = getTenantPrisma(ctx);
   const now = new Date();
+  /** Pedido aceito: auditoria `ai_summary.request` na transação da reserva. */
+  const recordRequest = async (tx: TenantTx) => {
+    await audit.record(tx, ctx, {
+      action: 'ai_summary.request',
+      entityType: entityType.toLowerCase(),
+      entityId,
+    });
+    return true;
+  };
   const reserved = await db.$transaction(async (tx) => {
     const created = await tx.aiSummary.createMany({
       data: [
@@ -91,7 +101,7 @@ export async function requestSummary(
       ],
       skipDuplicates: true,
     });
-    if (created.count === 1) return true;
+    if (created.count === 1) return recordRequest(tx);
     // Já existe: só reabre se terminou (COMPLETED/FAILED) ou se está parado há mais de 15 min.
     const { count } = await tx.aiSummary.updateMany({
       where: {
@@ -110,7 +120,7 @@ export async function requestSummary(
       },
       data: { status: 'PENDING', requestedAt: now, requestedById: ctx.userId, error: null },
     });
-    return count === 1;
+    return count === 1 ? recordRequest(tx) : false;
   });
   if (!reserved) throw new ConflictError(SUMMARY_IN_PROGRESS);
 

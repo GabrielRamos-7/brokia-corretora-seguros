@@ -126,6 +126,30 @@ export const auth = betterAuth({
   },
 
   databaseHooks: {
+    account: {
+      update: {
+        // Troca e redefinição de senha (PRD, seção 8.20). Roda depois do commit; o hash nunca é
+        // gravado na auditoria, só o fato. Outras atualizações de conta são ignoradas.
+        after: async (account, ctx) => {
+          const path = ctx?.path;
+          if (path !== '/change-password' && path !== '/reset-password') return;
+          try {
+            // PLATFORM-SCOPE: auditoria de conta (sem corretora)
+            await audit.recordPlatform(basePrisma, {
+              action: path === '/change-password' ? 'auth.password_change' : 'auth.password_reset',
+              entityType: 'user',
+              entityId: account.userId,
+              actorType: 'user',
+              actorUserId: account.userId,
+              ip: ctx?.request?.headers.get(CLIENT_IP_HEADER) ?? null,
+              userAgent: ctx?.request?.headers.get('user-agent') ?? null,
+            });
+          } catch (err) {
+            log.error({ err }, 'Falha ao auditar troca de senha');
+          }
+        },
+      },
+    },
     session: {
       create: {
         // Corretora ativa = associação mais recente do usuário (null se não tiver nenhuma).
