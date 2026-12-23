@@ -1,7 +1,7 @@
 'use client';
 
 import { useQueryClient } from '@tanstack/react-query';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { ROLE_LABELS, type MeResponse } from '@brokia/shared';
 import { Badge } from '@/components/ui/badge';
 import { Icon } from '@/components/ui/icon';
@@ -37,7 +37,9 @@ export function Avatar({ name, size = 'md' }: { name: string; size?: 'md' | 'lg'
 
 export function UserMenu({ me }: { me: MeResponse }) {
   const router = useRouter();
+  const pathname = usePathname();
   const signOut = useSignOut();
+  const inAdmin = pathname === '/admin' || pathname.startsWith('/admin/');
   return (
     <Popover
       label="Menu da conta"
@@ -66,25 +68,41 @@ export function UserMenu({ me }: { me: MeResponse }) {
             </div>
           </div>
           <div className="flex flex-col gap-0.5 py-2">
-            <MenuItem
-              onClick={() => {
-                close();
-                router.push('/profile');
-              }}
-            >
-              <Icon name="lucide:user" size={18} className="text-forest-500" />
-              Meu perfil
-            </MenuItem>
-            <MenuItem
-              onClick={() => {
-                close();
-                router.push('/notifications');
-              }}
-            >
-              <Icon name="lucide:bell" size={18} className="text-forest-500" />
-              Notificações
-            </MenuItem>
-            {me.brokerages.length > 1 && (
+            {me.isSuperadmin && !inAdmin && (
+              <MenuItem
+                onClick={() => {
+                  close();
+                  router.push('/admin');
+                }}
+              >
+                <Icon name="lucide:shield-check" size={18} className="text-forest-500" />
+                Administração
+              </MenuItem>
+            )}
+            {/* Perfil e notificações ficam no shell da corretora (exigem corretora ativa). */}
+            {me.brokerage && (
+              <>
+                <MenuItem
+                  onClick={() => {
+                    close();
+                    router.push('/profile');
+                  }}
+                >
+                  <Icon name="lucide:user" size={18} className="text-forest-500" />
+                  Meu perfil
+                </MenuItem>
+                <MenuItem
+                  onClick={() => {
+                    close();
+                    router.push('/notifications');
+                  }}
+                >
+                  <Icon name="lucide:bell" size={18} className="text-forest-500" />
+                  Notificações
+                </MenuItem>
+              </>
+            )}
+            {(me.brokerages.length > 1 || (inAdmin && me.brokerages.length > 0)) && (
               <MenuItem
                 onClick={() => {
                   close();

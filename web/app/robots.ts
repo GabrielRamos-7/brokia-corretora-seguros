@@ -1,0 +1,16 @@
+// robots.txt (PRD, seção 12.4): indexa a landing e as páginas de entrada; bloqueia a API, a área
+// do superadmin e os fluxos com token (convite, redefinição e verificação de e-mail).
+import type { MetadataRoute } from 'next';
+import { SITE_URL } from '@/lib/site';
+
+export default function robots(): MetadataRoute.Robots {
+  return {
+    rules: {
+      userAgent: '*',
+      allow: '/',
+      disallow: ['/api/', '/admin', '/invite/', '/reset-password', '/verify-email'],
+    },
+    sitemap: `${SITE_URL}/sitemap.xml`,
+    host: SITE_URL,
+  };
+}

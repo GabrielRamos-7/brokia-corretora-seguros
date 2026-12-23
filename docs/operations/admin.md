@@ -117,6 +117,36 @@ Mesmos filtros do log da corretora (`action`, `entityType`, `entityId`, `actorUs
 `to`) mais `brokerageId`. Cada item traz a corretora (`null` nas ações de plataforma, como
 `admin.user.ban`).
 
+## Telas
+
+A área fica em `web/app/(admin)/admin/*`, com moldura própria (`components/admin/admin-shell.tsx`):
+a mesma barra lateral da aplicação com os itens de `admin-nav.ts`, pílula "Plataforma" e "Voltar à
+corretora" na barra superior. O layout lê `/me` no servidor: sem sessão vai para
+`/login?next=/admin`, quem não é superadmin vai para `/dashboard`. As páginas têm `noindex` e o
+`robots.txt` também exclui `/admin`.
+
+| Tela                     | O que faz                                                                                                                                                    |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `/admin`                 | Métricas: corretoras (destaque), usuários, sessões ativas, bloqueados, suspensas, apólices vigentes, novas; planos; contadores das filas                     |
+| `/admin/brokerages`      | Busca (nome, razão social, CNPJ), filtros de status, plano e período de cadastro, ordenação por nome ou data                                                 |
+| `/admin/brokerages/[id]` | Cadastro, volume, dono e equipe por papel; "Suspender"/"Reativar" com confirmação; troca de plano; atalhos para usuários, entidades e auditoria da corretora |
+| `/admin/users`           | Busca, filtros de papel na plataforma e bloqueio; bloquear (motivo obrigatório, data final opcional) e desbloquear. Sem ação na própria linha                |
+| `/admin/entities`        | Escolha da entidade (11 da allowlist), busca, status da entidade, período e corretora. Cada consulta gera `admin.read`                                       |
+| `/admin/audit-logs`      | Auditoria global com filtros de ação, entidade, período, corretora, ator e registro; detalhe com antes e depois                                              |
+| Filas (Bull Board)       | Item da barra lateral que abre `/api/admin/queues` em outra aba                                                                                              |
+
+- **Filtro por corretora.** As telas aceitam `?brokerageId=` (vindo do detalhe da corretora) e
+  mostram um chip com o nome e um botão para limpar.
+- **Superadmin sem corretora.** O `/dashboard` redireciona para `/admin`; a escolha de corretora
+  mostra "Conta da plataforma" com o atalho para a administração. Com corretoras, o menu do usuário
+  tem "Administração".
+- **Corretora suspensa.** Qualquer `403 BROKERAGE_SUSPENDED` (consulta ou ação) invalida o `/me` no
+  `QueryClient`, e a área logada troca para a tela "Corretora suspensa" sem recarregar.
+- **Auditoria da corretora.** `/settings/audit` usa a mesma tabela e o mesmo detalhe
+  (`components/domain/audit/*`) sobre `GET /audit-logs`, para quem tem `auditLog:read` (dono e
+  admin). Os rótulos das ações e entidades ficam em `web/lib/audit.ts`; uma ação nova da API precisa
+  entrar em `AUDIT_ACTIONS` e ganhar tradução.
+
 ## O que é auditado
 
 | Ação                                                    | Quando                                                                              |

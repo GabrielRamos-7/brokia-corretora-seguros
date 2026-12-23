@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { ROLE_LABELS, type MeResponse } from '@brokia/shared';
 import { cn } from '@/lib/cn';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
+import { Button, ButtonLink } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { Callout } from '@/components/layout/auth-shell';
 import { switchBrokerage } from '@/components/layout/brokerage-switcher';
@@ -18,6 +18,25 @@ export function BrokeragePicker({ me }: { me: MeResponse }) {
     setPending(id);
     if (!(await switchBrokerage(id))) setPending(null);
   };
+
+  if (me.brokerages.length === 0 && me.isSuperadmin) {
+    return (
+      <div className="flex flex-col gap-6">
+        <Callout tone="info" title="Conta da plataforma">
+          Sua conta ({me.user.email}) é de superadmin e não participa de corretoras. A gestão da
+          plataforma fica na área de administração.
+        </Callout>
+        <div className="flex flex-col gap-3 sm:flex-row">
+          <ButtonLink href="/admin" variant="dark" icon="lucide:shield-check" className="sm:flex-1">
+            Ir para a administração
+          </ButtonLink>
+          <Button variant="ghost" icon="lucide:log-out" onClick={signOut} className="sm:flex-1">
+            Sair
+          </Button>
+        </div>
+      </div>
+    );
+  }
 
   if (me.brokerages.length === 0) {
     return (
@@ -81,6 +100,16 @@ export function BrokeragePicker({ me }: { me: MeResponse }) {
           );
         })}
       </ul>
+      {me.isSuperadmin && (
+        <ButtonLink
+          href="/admin"
+          variant="ghost"
+          icon="lucide:shield-check"
+          className="self-center"
+        >
+          Ir para a administração
+        </ButtonLink>
+      )}
       <button
         type="button"
         onClick={signOut}

@@ -1,5 +1,6 @@
 // Telas autenticadas com shell (PRD, seção 12.4): o proxy só confere se há sessão; aqui a sessão é
-// VALIDADA na API (GET /api/v1/me). Sem sessão → /login; sem corretora ativa → /select-brokerage.
+// VALIDADA na API (GET /api/v1/me). Sem sessão → /login; sem corretora ativa → /select-brokerage
+// (o superadmin sem corretora vai para a área da plataforma, /admin).
 import { redirect } from 'next/navigation';
 import { Suspense, type ReactNode } from 'react';
 import type { MeResponse } from '@brokia/shared';
@@ -16,7 +17,8 @@ async function ShellGate({ children }: { children: ReactNode }) {
     if (error instanceof ApiError && error.status === 401) redirect('/login');
     throw error;
   }
-  if (!me.brokerage) redirect('/select-brokerage');
+  if (!me.brokerage)
+    redirect(me.isSuperadmin && me.brokerages.length === 0 ? '/admin' : '/select-brokerage');
   return <AppShell initialMe={me}>{children}</AppShell>;
 }
 

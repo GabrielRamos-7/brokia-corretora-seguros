@@ -75,6 +75,7 @@ const config = withMermaid(
             { text: 'Sprint 19 — IA: resumos e chat', link: '/sprints/19' },
             { text: 'Sprint 20 — IA: resumos e chat (telas)', link: '/sprints/20' },
             { text: 'Sprint 21 — Administração e seed completo', link: '/sprints/21' },
+            { text: 'Sprint 22 — Área administrativa, auditoria e landing', link: '/sprints/22' },
           ],
         },
       ],

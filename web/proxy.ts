@@ -13,6 +13,10 @@ const PUBLIC = [
   /^\/verify-email$/,
   /^\/invite\/[^/]+$/,
   /^\/healthz$/,
+  // Arquivos de metadados da landing (SEO): públicos e estáticos.
+  /^\/sitemap\.xml$/,
+  /^\/robots\.txt$/,
+  /^\/opengraph-image(-\w+)?(\.\w+)?$/,
 ];
 
 interface SessionPayload {

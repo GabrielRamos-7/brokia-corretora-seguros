@@ -1,9 +1,25 @@
 // TanStack Query (PRD, seção 12.1): chaves ['<recurso>', params], staleTime de 30 s.
-import { QueryClient, isServer } from '@tanstack/react-query';
+import { MutationCache, QueryCache, QueryClient, isServer } from '@tanstack/react-query';
 import { ApiError } from './api-error';
 
+/**
+ * Corretora suspensa no meio da sessão (PRD, seção 9.3): qualquer chamada recusada com
+ * `403 BROKERAGE_SUSPENDED` recarrega `me`; o AppShell vê `brokerage.status === 'SUSPENDED'` e
+ * troca o conteúdo pela tela "Corretora suspensa".
+ */
+function onApiError(client: () => QueryClient) {
+  return (error: unknown) => {
+    if (error instanceof ApiError && error.code === 'BROKERAGE_SUSPENDED') {
+      void client().invalidateQueries({ queryKey: queryKeys.me });
+    }
+  };
+}
+
 function makeQueryClient() {
-  return new QueryClient({
+  const handle = onApiError(() => queryClient);
+  const queryClient: QueryClient = new QueryClient({
+    queryCache: new QueryCache({ onError: handle }),
+    mutationCache: new MutationCache({ onError: handle }),
     defaultOptions: {
       queries: {
         staleTime: 30_000,
@@ -16,6 +32,7 @@ function makeQueryClient() {
       mutations: { retry: false },
     },
   });
+  return queryClient;
 }
 
 let browserQueryClient: QueryClient | undefined;
@@ -72,6 +89,15 @@ export const RESOURCES = {
   reportExports: 'reports/exports',
   /** Sessões do chat: lista `['chat/sessions', 'list']`, conversa `['chat/sessions', 'detail', id]`. */
   chatSessions: 'chat/sessions',
+  /** Auditoria da corretora (`/audit-logs`, owner e admin). */
+  auditLogs: 'audit-logs',
+  /** Área do superadmin (`/admin/*`). */
+  adminMetrics: 'admin/metrics',
+  adminBrokerages: 'admin/brokerages',
+  adminUsers: 'admin/users',
+  /** Entidades: chave `['admin/entities', entidade, params]`. */
+  adminEntities: 'admin/entities',
+  adminAuditLogs: 'admin/audit-logs',
 } as const;
 
 /** Tudo o que muda quando uma negociação é criada, editada, movida ou excluída. */

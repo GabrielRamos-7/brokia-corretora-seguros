@@ -88,6 +88,22 @@ DS. Nenhuma chamada ao Iconify em runtime. Para um ícone novo: incluir o nome e
 | `PageHeader`       | Cabeçalho padrão das telas internas                                                        |
 | `StatusBadge`      | Mapa único status → cor da seção 12.2 do PRD                                               |
 
+### Administração, auditoria e landing
+
+| Componente                                   | Papel                                                                                                 |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `AdminShell` (`components/admin`)            | Moldura do superadmin: `Sidebar` com `groups` próprios, pílula "Plataforma" e "Voltar à corretora"    |
+| `BrokerageStatusBadge`, `PlanBadge`          | Status da corretora (Ativa emerald, Suspensa danger) e plano                                          |
+| `BrokerageFilterChip`                        | Chip do filtro `?brokerageId=` com nome e botão limpar                                                |
+| `AuditLogsView`, `AuditLogDrawer`            | Tabela da auditoria (corretora e plataforma) e detalhe com antes/depois (`components/domain/audit`)   |
+| `SectionLabel`, `GridLines` (`landing`)      | Sobrelinha das seções (ponto, traço e rótulo, sem número) e linhas verticais de grade do Overview     |
+| `LandingHero`, `ProcessBand`, `FeaturesGrid` | Hero claro com vidro, faixa escura de processo e grade de recursos                                    |
+| `ModulesMarquee`                             | Marquee dos módulos (`animate-marquee`), só na landing e parado com "reduzir movimento"               |
+| `LandingPricing`, `LandingFaq`               | Planos de `GET /plans` (cache de 1 h, Free em destaque) e FAQ com `<details name="faq">` (sem script) |
+
+A `Sidebar` aceita `groups`, `homeHref` e `navLabel` para servir às duas áreas; itens com `external`
+abrem em outra aba com o ícone de link externo, e `exact` marca o item só na rota exata.
+
 ## Checklist para telas novas
 
 1. Fundo da área logada `forest-50`; conteúdo em `Card` branco; faixas escuras só para destaque.

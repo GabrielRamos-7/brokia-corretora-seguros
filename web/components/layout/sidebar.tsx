@@ -9,7 +9,7 @@ import { Icon } from '@/components/ui/icon';
 import type { MeResponse } from '@brokia/shared';
 import { usePermissions } from '@/hooks/use-permissions';
 import { Brand } from './brand';
-import { isActive, visibleNav, type NavItem } from './nav-items';
+import { isActive, visibleNav, type NavGroup, type NavItem } from './nav-items';
 
 function NavLink({
   item,
@@ -46,6 +46,9 @@ function NavLink({
       {!collapsed && (
         <>
           <span className="min-w-0 flex-1 truncate">{item.label}</span>
+          {item.external && (
+            <Icon name="lucide:external-link" size={14} className="shrink-0 text-white/40" />
+          )}
           {item.soon && (
             <span className="rounded border border-white/10 px-1.5 py-px font-mono text-[9px] tracking-wider text-forest-300 uppercase">
               Em breve
@@ -77,6 +80,20 @@ function NavLink({
       </span>
     );
   }
+  if (item.external) {
+    return (
+      <a
+        href={item.href}
+        target="_blank"
+        rel="noopener noreferrer"
+        className={classes}
+        title={collapsed ? `${item.label} (nova aba)` : 'Abre em uma nova aba'}
+        onClick={onNavigate}
+      >
+        {content}
+      </a>
+    );
+  }
   return (
     <Link
       href={item.href}
@@ -97,6 +114,12 @@ export interface SidebarProps {
   /** Fecha a gaveta ao navegar (celular). */
   onNavigate?: () => void;
   className?: string;
+  /** Menu próprio (área do superadmin); sem ele, o menu da corretora filtrado por permissões. */
+  groups?: NavGroup[];
+  /** Destino da marca (padrão `/dashboard`). */
+  homeHref?: string;
+  /** Rótulo acessível da navegação. */
+  navLabel?: string;
 }
 
 export function Sidebar({
@@ -105,10 +128,13 @@ export function Sidebar({
   onToggleCollapse,
   onNavigate,
   className,
+  groups: customGroups,
+  homeHref = '/dashboard',
+  navLabel = 'Menu principal',
 }: SidebarProps) {
   const pathname = usePathname();
   const permissions = usePermissions();
-  const groups = visibleNav(permissions);
+  const groups = customGroups ?? visibleNav(permissions);
 
   return (
     <div
@@ -129,11 +155,11 @@ export function Sidebar({
           collapsed ? 'justify-center' : 'px-6',
         )}
       >
-        <Brand dark href="/dashboard" compact={collapsed} />
+        <Brand dark href={homeHref} compact={collapsed} />
       </div>
 
       <nav
-        aria-label="Menu principal"
+        aria-label={navLabel}
         className="scrollbar-none relative flex-1 overflow-y-auto px-3 pb-6"
       >
         {groups.map((group, index) => (
@@ -151,7 +177,7 @@ export function Sidebar({
                 <li key={item.href}>
                   <NavLink
                     item={item}
-                    active={isActive(item.href, pathname)}
+                    active={item.exact ? pathname === item.href : isActive(item.href, pathname)}
                     collapsed={collapsed}
                     onNavigate={onNavigate}
                   />
@@ -163,7 +189,7 @@ export function Sidebar({
       </nav>
 
       <div className="relative shrink-0 border-t border-white/5 p-3">
-        {!collapsed && me.brokerage && (
+        {!collapsed && !customGroups && me.brokerage && (
           <div className="mb-3 flex items-center justify-between gap-3 rounded-2xl border border-white/5 bg-forest-900/30 px-4 py-3">
             <div className="flex min-w-0 flex-col">
               <span className="text-[10px] font-medium tracking-widest text-forest-300 uppercase">
@@ -177,12 +203,21 @@ export function Sidebar({
                     : 'Enterprise'}
               </span>
             </div>
-            <span className="flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-2.5 py-1">
-              <span className="size-1.5 animate-pulse rounded-full bg-emerald-400" />
-              <span className="text-[10px] font-medium tracking-wider text-emerald-200 uppercase">
-                Ativo
+            {me.brokerage.status === 'SUSPENDED' ? (
+              <span className="flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-2.5 py-1">
+                <span className="size-1.5 rounded-full bg-danger-600" />
+                <span className="text-[10px] font-medium tracking-wider text-white/70 uppercase">
+                  Suspensa
+                </span>
               </span>
-            </span>
+            ) : (
+              <span className="flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-2.5 py-1">
+                <span className="size-1.5 animate-pulse rounded-full bg-emerald-400" />
+                <span className="text-[10px] font-medium tracking-wider text-emerald-200 uppercase">
+                  Ativo
+                </span>
+              </span>
+            )}
           </div>
         )}
         {onToggleCollapse && (

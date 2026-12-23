@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { DM_Sans } from 'next/font/google';
+import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from '@/lib/site';
 import { Providers } from './providers';
 import './globals.css';
 
@@ -11,10 +12,11 @@ const dmSans = DM_Sans({
 });
 
 export const metadata: Metadata = {
-  title: { default: 'Brokia', template: '%s · Brokia' },
-  description:
-    'Gestão para corretoras de seguros: clientes, apólices, renovações, comissões, CRM e IA em um só lugar.',
-  applicationName: 'Brokia',
+  // Base das URLs absolutas (canonical, Open Graph): em produção a aplicação roda em brokia.digital.
+  metadataBase: new URL(SITE_URL),
+  title: { default: SITE_NAME, template: `%s · ${SITE_NAME}` },
+  description: SITE_DESCRIPTION,
+  applicationName: SITE_NAME,
 };
 
 export default function RootLayout({ children }: LayoutProps<'/'>) {

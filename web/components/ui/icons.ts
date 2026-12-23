@@ -96,6 +96,7 @@ export const ICON_NAMES = [
   'lucide:scan-search',
   'lucide:search',
   'lucide:send',
+  'lucide:server',
   'lucide:settings',
   'lucide:shield-check',
   'lucide:shield-plus',

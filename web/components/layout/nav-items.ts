@@ -11,6 +11,10 @@ export interface NavItem {
   icon: IconName;
   visible: (p: Permissions) => boolean;
   soon?: boolean;
+  /** Fora da aplicação Next (ex.: Bull Board servido pela API): abre em nova aba. */
+  external?: boolean;
+  /** Ativo só na rota exata (ex.: `/admin`, que é prefixo das demais telas da área). */
+  exact?: boolean;
 }
 
 export interface NavGroup {
@@ -163,7 +167,6 @@ export const NAV_GROUPS: NavGroup[] = [
         href: '/settings/audit',
         icon: 'lucide:file-text',
         visible: (p) => p.can('auditLog', 'read'),
-        soon: true,
       },
     ],
   },
