@@ -46,7 +46,11 @@ const config = withMermaid(
         },
         {
           text: 'Operação',
-          items: [{ text: 'Administração da plataforma', link: '/operations/admin' }],
+          items: [
+            { text: 'Administração da plataforma', link: '/operations/admin' },
+            { text: 'Imagens Docker', link: '/operations/images' },
+            { text: 'Infraestrutura (Swarm)', link: '/operations/infrastructure' },
+          ],
         },
         {
           text: 'Frontend',
@@ -76,6 +80,7 @@ const config = withMermaid(
             { text: 'Sprint 20 — IA: resumos e chat (telas)', link: '/sprints/20' },
             { text: 'Sprint 21 — Administração e seed completo', link: '/sprints/21' },
             { text: 'Sprint 22 — Área administrativa, auditoria e landing', link: '/sprints/22' },
+            { text: 'Sprint 23 — Imagens, entrypoints e stack do Swarm', link: '/sprints/23' },
           ],
         },
       ],

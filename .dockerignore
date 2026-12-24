@@ -1,0 +1,14 @@
+# Fora do contexto de build das imagens (PRD, seção 15.2)
+**/node_modules
+**/.next
+**/dist
+**/generated
+.env
+.env.*
+!.env.example
+.git
+docs/.vitepress/cache
+docs/.vitepress/dist
+**/.storage
+web/design-system
+PRD.md

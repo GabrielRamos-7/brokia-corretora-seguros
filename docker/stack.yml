@@ -1,0 +1,265 @@
+# docker/stack.yml — deploy: docker stack deploy -c docker/stack.yml --with-registry-auth brokia
+# Variáveis ${...} vêm do ambiente exportado pelo scripts/deploy.sh (que lê o .env com parser seguro).
+version: '3.9'
+
+x-restart: &restart
+  condition: on-failure # reinicia só em falha
+  delay: 10s # espera entre tentativas (evita crash-loop)
+  max_attempts: 10
+  window: 120s
+
+x-placement: &placement
+  constraints: ['node.role == manager'] # VPS de nó único (volumes locais)
+
+x-app-secrets: &app-secrets
+  - POSTGRES_PASSWORD
+  - REDIS_PASSWORD
+  - BETTER_AUTH_SECRET
+  - GOOGLE_API_KEY
+  - RESEND_API_KEY
+
+x-app-env: &app-env
+  POSTGRES_PASSWORD_FILE: /run/secrets/POSTGRES_PASSWORD
+  REDIS_PASSWORD_FILE: /run/secrets/REDIS_PASSWORD
+  BETTER_AUTH_SECRET_FILE: /run/secrets/BETTER_AUTH_SECRET
+  GOOGLE_API_KEY_FILE: /run/secrets/GOOGLE_API_KEY
+  RESEND_API_KEY_FILE: /run/secrets/RESEND_API_KEY
+  STORAGE_DIR: /app/media
+
+services:
+  traefik:
+    image: traefik:v3.6
+    command:
+      - --providers.swarm.endpoint=unix:///var/run/docker.sock
+      - --providers.swarm.exposedByDefault=false
+      - --providers.swarm.network=traefik_public
+      - --entrypoints.web.address=:80
+      - --entrypoints.web.http.redirections.entrypoint.to=websecure # http→https no Traefik
+      - --entrypoints.web.http.redirections.entrypoint.scheme=https
+      - --entrypoints.websecure.address=:443
+      - --entrypoints.websecure.http.tls.certresolver=cloudflare
+      - --entrypoints.websecure.http.tls.domains[0].main=${DOMAIN}
+      - --entrypoints.websecure.http.tls.domains[0].sans=*.${DOMAIN}
+      - --entrypoints.websecure.transport.respondingTimeouts.readTimeout=120s # uploads
+      # Faixas do Cloudflare (conferir em https://www.cloudflare.com/ips/ a cada deploy importante)
+      - --entrypoints.web.forwardedHeaders.trustedIPs=173.245.48.0/20,103.21.244.0/22,103.22.200.0/22,103.31.4.0/22,141.101.64.0/18,108.162.192.0/18,190.93.240.0/20,188.114.96.0/20,197.234.240.0/22,198.41.128.0/17,162.158.0.0/15,104.16.0.0/13,104.24.0.0/14,172.64.0.0/13,131.0.72.0/22,2400:cb00::/32,2606:4700::/32,2803:f800::/32,2405:b500::/32,2405:8100::/32,2a06:98c0::/29,2c0f:f248::/32
+      - --entrypoints.websecure.forwardedHeaders.trustedIPs=173.245.48.0/20,103.21.244.0/22,103.22.200.0/22,103.31.4.0/22,141.101.64.0/18,108.162.192.0/18,190.93.240.0/20,188.114.96.0/20,197.234.240.0/22,198.41.128.0/17,162.158.0.0/15,104.16.0.0/13,104.24.0.0/14,172.64.0.0/13,131.0.72.0/22,2400:cb00::/32,2606:4700::/32,2803:f800::/32,2405:b500::/32,2405:8100::/32,2a06:98c0::/29,2c0f:f248::/32
+      # Resolver ÚNICO com DNS-01 (NUNCA misturar tlschallenge e dnschallenge no mesmo resolver)
+      - --certificatesresolvers.cloudflare.acme.email=${ACME_EMAIL}
+      - --certificatesresolvers.cloudflare.acme.storage=/letsencrypt/acme.json
+      - --certificatesresolvers.cloudflare.acme.dnschallenge=true
+      - --certificatesresolvers.cloudflare.acme.dnschallenge.provider=cloudflare
+      - --certificatesresolvers.cloudflare.acme.dnschallenge.resolvers=1.1.1.1:53,1.0.0.1:53
+      - --entrypoints.traefik.address=:8080 # só para o ping interno; não publicado
+      - --ping=true
+      - --ping.entrypoint=traefik
+      - --api.dashboard=false
+      - --log.level=INFO
+      - --accesslog=true
+    environment:
+      CF_DNS_API_TOKEN_FILE: /run/secrets/CLOUDFLARE_DNS_API_TOKEN
+    secrets: [CLOUDFLARE_DNS_API_TOKEN]
+    ports:
+      # modo host: preserva o IP de origem (Cloudflare) para forwardedHeaders.trustedIPs
+      - { target: 80, published: 80, protocol: tcp, mode: host }
+      - { target: 443, published: 443, protocol: tcp, mode: host }
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - letsencrypt:/letsencrypt
+    networks: [traefik_public]
+    healthcheck:
+      test: ['CMD', 'traefik', 'healthcheck', '--ping']
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    stop_grace_period: 30s
+    deploy:
+      placement: *placement
+      restart_policy: *restart
+      update_config: { parallelism: 1, order: stop-first, failure_action: rollback }
+      resources:
+        limits: { cpus: '0.50', memory: 256M }
+        reservations: { cpus: '0.10', memory: 64M }
+
+  api:
+    image: ghcr.io/${GHCR_OWNER}/brokia-api:${IMAGE_TAG}
+    command: ['api']
+    env_file: ../.env
+    environment: *app-env
+    secrets: *app-secrets
+    volumes: ['media:/app/media'] # anexos e relatórios
+    networks: [traefik_public, brokia_internal] # traefik_public dá saída à internet (Gemini no chat)
+    healthcheck:
+      test: ['CMD', 'node', '/app/docker/healthcheck/http.mjs', 'http://127.0.0.1:3000/health/']
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 120s # wait-for-deps + migrations
+    stop_grace_period: 30s
+    deploy:
+      replicas: 1
+      placement: *placement
+      restart_policy: *restart
+      update_config:
+        parallelism: 1
+        delay: 10s
+        order: start-first # sobe a nova antes de parar a antiga (sem downtime)
+        failure_action: rollback
+        monitor: 60s
+      rollback_config: { parallelism: 1, order: start-first }
+      resources:
+        limits: { cpus: '1.00', memory: 768M }
+        reservations: { cpus: '0.25', memory: 256M }
+      labels:
+        - traefik.enable=true
+        - traefik.swarm.network=traefik_public
+        - traefik.http.routers.brokia-api.rule=Host(`${DOMAIN}`) && (PathPrefix(`/api/`) || Path(`/health/`))
+        - traefik.http.routers.brokia-api.entrypoints=websecure
+        - traefik.http.routers.brokia-api.tls.certresolver=cloudflare
+        - traefik.http.routers.brokia-api.priority=100
+        - traefik.http.services.brokia-api.loadbalancer.server.port=3000
+        - traefik.http.services.brokia-api.loadbalancer.healthcheck.path=/health/
+        - traefik.http.services.brokia-api.loadbalancer.healthcheck.hostname=localhost
+        - traefik.http.services.brokia-api.loadbalancer.healthcheck.interval=10s
+
+  web:
+    image: ghcr.io/${GHCR_OWNER}/brokia-web:${IMAGE_TAG}
+    env_file: ../.env
+    networks: [traefik_public, brokia_internal] # brokia_internal para SSR em http://api:3000
+    healthcheck:
+      test: ['CMD', 'node', '/app/docker/healthcheck/http.mjs', 'http://127.0.0.1:3000/healthz']
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
+    stop_grace_period: 20s
+    deploy:
+      replicas: 1
+      placement: *placement
+      restart_policy: *restart
+      update_config:
+        parallelism: 1
+        delay: 10s
+        order: start-first
+        failure_action: rollback
+        monitor: 45s
+      rollback_config: { parallelism: 1, order: start-first }
+      resources:
+        limits: { cpus: '0.75', memory: 512M }
+        reservations: { cpus: '0.10', memory: 128M }
+      labels:
+        - traefik.enable=true
+        - traefik.swarm.network=traefik_public
+        - traefik.http.routers.brokia-web.rule=Host(`${DOMAIN}`)
+        - traefik.http.routers.brokia-web.entrypoints=websecure
+        - traefik.http.routers.brokia-web.tls.certresolver=cloudflare
+        - traefik.http.routers.brokia-web.priority=1
+        - traefik.http.services.brokia-web.loadbalancer.server.port=3000
+        - traefik.http.services.brokia-web.loadbalancer.healthcheck.path=/healthz
+        - traefik.http.services.brokia-web.loadbalancer.healthcheck.interval=10s
+        # www → domínio raiz
+        - traefik.http.routers.brokia-www.rule=Host(`www.${DOMAIN}`)
+        - traefik.http.routers.brokia-www.entrypoints=websecure
+        - traefik.http.routers.brokia-www.tls.certresolver=cloudflare
+        - traefik.http.routers.brokia-www.middlewares=brokia-www-redirect
+        - traefik.http.middlewares.brokia-www-redirect.redirectregex.regex=^https://www\.(.*)
+        - traefik.http.middlewares.brokia-www-redirect.redirectregex.replacement=https://$${1}
+        - traefik.http.middlewares.brokia-www-redirect.redirectregex.permanent=true
+
+  worker:
+    image: ghcr.io/${GHCR_OWNER}/brokia-api:${IMAGE_TAG}
+    command: ['worker']
+    env_file: ../.env
+    environment: *app-env
+    secrets: *app-secrets
+    volumes: ['media:/app/media'] # grava relatórios e lê anexos
+    networks: [brokia_internal, brokia_egress] # NUNCA traefik_public
+    healthcheck:
+      test: ['CMD', 'node', '/app/dist/core/config/cli/redis-health.js']
+      interval: 20s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+    stop_grace_period: 60s # termina jobs em andamento
+    deploy:
+      replicas: 1
+      placement: *placement
+      restart_policy: *restart
+      update_config: { parallelism: 1, delay: 10s, order: stop-first, failure_action: rollback }
+      resources:
+        limits: { cpus: '1.00', memory: 1G }
+        reservations: { cpus: '0.25', memory: 256M }
+
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_PASSWORD_FILE: /run/secrets/POSTGRES_PASSWORD
+    secrets: [POSTGRES_PASSWORD]
+    volumes: ['postgresql:/var/lib/postgresql'] # PostgreSQL 18+: montar o diretório pai
+    networks: [brokia_internal] # SOMENTE rede interna
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    stop_grace_period: 60s
+    deploy:
+      placement: *placement
+      restart_policy: *restart
+      resources:
+        limits: { cpus: '1.50', memory: 2G }
+        reservations: { cpus: '0.25', memory: 512M }
+
+  redis:
+    image: redis:8-alpine
+    entrypoint: ['sh', '-c']
+    command:
+      - exec redis-server --requirepass "$$(cat /run/secrets/REDIS_PASSWORD)" --appendonly yes --maxmemory 384mb --maxmemory-policy noeviction
+    secrets: [REDIS_PASSWORD]
+    volumes: ['redis:/data']
+    networks: [brokia_internal] # SOMENTE rede interna
+    healthcheck:
+      test:
+        [
+          'CMD-SHELL',
+          'redis-cli -a "$$(cat /run/secrets/REDIS_PASSWORD)" --no-auth-warning ping | grep -q PONG',
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    stop_grace_period: 30s
+    deploy:
+      placement: *placement
+      restart_policy: *restart
+      resources:
+        limits: { cpus: '0.50', memory: 512M }
+        reservations: { cpus: '0.10', memory: 128M }
+
+networks:
+  traefik_public:
+    external: true # criada antes: overlay com internet, sub-rede 10.200.0.0/24
+  brokia_egress:
+    external: true # criada antes: overlay com internet, fora do Traefik
+  brokia_internal:
+    name: brokia_internal # nome fixo (sem prefixo do stack)
+    driver: overlay
+    internal: true # sem internet
+
+volumes:
+  postgresql: # vira brokia_postgresql
+  redis: # brokia_redis
+  media: # brokia_media
+  letsencrypt: # brokia_letsencrypt
+
+secrets:
+  CLOUDFLARE_DNS_API_TOKEN: { external: true }
+  POSTGRES_PASSWORD: { external: true }
+  REDIS_PASSWORD: { external: true }
+  BETTER_AUTH_SECRET: { external: true }
+  GOOGLE_API_KEY: { external: true }
+  RESEND_API_KEY: { external: true }

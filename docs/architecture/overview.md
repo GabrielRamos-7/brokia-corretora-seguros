@@ -36,14 +36,14 @@ flowchart LR
     traefik -->|DNS-01| cfapi[API Cloudflare]
 ```
 
-| Serviço   | Imagem                                           | Função                                              | Redes                               |
-| --------- | ------------------------------------------------ | --------------------------------------------------- | ----------------------------------- |
-| `traefik` | `traefik:v3.6`                                   | Proxy reverso, TLS, redirect http→https             | `traefik_public`                    |
-| `api`     | `ghcr.io/pycodebr/brokia-api` (comando `api`)    | API REST, Better Auth, SSE, Bull Board              | `traefik_public`, `brokia_internal` |
-| `web`     | `ghcr.io/pycodebr/brokia-web`                    | Next.js standalone (landing + app)                  | `traefik_public`, `brokia_internal` |
-| `worker`  | `ghcr.io/pycodebr/brokia-api` (comando `worker`) | Processa filas BullMQ e registra os jobs periódicos | `brokia_internal`, `brokia_egress`  |
-| `db`      | `postgres:18-alpine`                             | Banco relacional                                    | `brokia_internal`                   |
-| `redis`   | `redis:8-alpine`                                 | Filas, cache, pub/sub, rate limit                   | `brokia_internal`                   |
+| Serviço   | Imagem                                                 | Função                                              | Redes                               |
+| --------- | ------------------------------------------------------ | --------------------------------------------------- | ----------------------------------- |
+| `traefik` | `traefik:v3.6`                                         | Proxy reverso, TLS, redirect http→https             | `traefik_public`                    |
+| `api`     | `ghcr.io/gabrielramos-7/brokia-api` (comando `api`)    | API REST, Better Auth, SSE, Bull Board              | `traefik_public`, `brokia_internal` |
+| `web`     | `ghcr.io/gabrielramos-7/brokia-web`                    | Next.js standalone (landing + app)                  | `traefik_public`, `brokia_internal` |
+| `worker`  | `ghcr.io/gabrielramos-7/brokia-api` (comando `worker`) | Processa filas BullMQ e registra os jobs periódicos | `brokia_internal`, `brokia_egress`  |
+| `db`      | `postgres:18-alpine`                                   | Banco relacional                                    | `brokia_internal`                   |
+| `redis`   | `redis:8-alpine`                                       | Filas, cache, pub/sub, rate limit                   | `brokia_internal`                   |
 
 ::: info Saída para a internet da `api`
 A `api` NÃO está em `brokia_egress`. Ela acessa a internet (Google Gemini no chat em streaming e
