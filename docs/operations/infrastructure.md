@@ -2,11 +2,11 @@
 
 O stack de produção é `docker/stack.yml`, para uma VPS de nó único. As variáveis `${...}` do arquivo
 (`DOMAIN`, `ACME_EMAIL`, `GHCR_OWNER`, `IMAGE_TAG`, `POSTGRES_USER`, `POSTGRES_DB`) vêm do ambiente
-exportado pelo script de deploy. O guia de implantação está na seção 16 do PRD; as imagens, em
-[Imagens Docker](./images).
+exportado pelo `scripts/deploy.sh`. O guia de implantação está em
+[Deploy, redeploy e backup](./deploy); as imagens, em [Imagens Docker](./images).
 
 ```bash
-docker stack deploy -c docker/stack.yml --with-registry-auth brokia
+scripts/deploy.sh --build
 ```
 
 > **Pendente de definição:** o domínio de produção e a configuração do Cloudflare ainda não estão

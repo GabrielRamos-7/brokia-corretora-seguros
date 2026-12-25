@@ -8,3 +8,4 @@ dist
 api/src/generated
 .storage
 docs/.vitepress/cache
+.deploys.log
